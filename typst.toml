@@ -1,0 +1,10 @@
+[package]
+name = "guitartab"
+version = "0.1.0"
+entrypoint = "lib.typ"
+authors = ["Sereinme <sereinme@foxmail.com>"]
+license = "MIT"
+description = "A Typst package for generating guitar tablature notation, chord diagrams, and fretboard visualizations."
+keywords = ["guitar", "tablature", "chords", "music", "fretboard"]
+categories = ["visualization"]
+repository = "https://github.com/Sereinme/guitartab"
