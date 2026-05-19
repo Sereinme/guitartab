@@ -58,10 +58,10 @@
       } else if f == 0 {
         // Open string marker
         circle((x, 0.6), radius: 0.18, stroke: 0.5pt + black)
-      } else if type(f) == integer and f >= base-fret and f < base-fret + frets {
+      } else if type(f) == int and f >= base-fret and f < base-fret + frets {
         let fret-y = -(f - base-fret) - 0.5
         circle((x, fret-y), radius: 0.22, fill: black)
-      } else if type(f) == integer and f > 0 {
+      } else if type(f) == int and f > 0 {
         // Fret is outside the visible range — show just the number
         content(
           (x, -0.3),

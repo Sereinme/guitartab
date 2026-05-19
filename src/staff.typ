@@ -110,29 +110,33 @@
               (center-x, y),
               text(size: font-size, str(note.fret)),
               anchor: "center",
+              frame: "rect",
+              fill: white,
+              padding: 0.08,
             )
           }
 
           // Check for techniques on this beat
           let techniques = beat.at("techniques", default: ())
           if type(techniques) == dictionary {
+            let ref-note = beat.notes.first()
             if "hammer-on" in techniques {
-              notation.draw-hammer-on(beat-x, beat-x + bw, base-y, sp, note)
+              notation.draw-hammer-on(beat-x, beat-x + bw, base-y, sp, ref-note)
             }
             if "pull-off" in techniques {
-              notation.draw-pull-off(beat-x, beat-x + bw, base-y, sp, note)
+              notation.draw-pull-off(beat-x, beat-x + bw, base-y, sp, ref-note)
             }
             if "slide-up" in techniques {
-              notation.draw-slide-up(beat-x, beat-x + bw, base-y, sp, note)
+              notation.draw-slide-up(beat-x, beat-x + bw, base-y, sp, ref-note)
             }
             if "slide-down" in techniques {
-              notation.draw-slide-down(beat-x, beat-x + bw, base-y, sp, note)
+              notation.draw-slide-down(beat-x, beat-x + bw, base-y, sp, ref-note)
             }
             if "bend" in techniques {
-              notation.draw-bend(center-x, base-y, sp, note, techniques.bend)
+              notation.draw-bend(center-x, base-y, sp, ref-note, techniques.bend)
             }
             if "vibrato" in techniques {
-              notation.draw-vibrato(beat-x, beat-x + bw, base-y, sp, note)
+              notation.draw-vibrato(beat-x, beat-x + bw, base-y, sp, ref-note)
             }
           }
 

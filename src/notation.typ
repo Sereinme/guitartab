@@ -25,7 +25,7 @@
 
 /// Draw tempo marking above the first measure.
 #let draw-tempo(tempo, base-y, sp, x) = {
-  let y = base-y + 0.6
+  let y = base-y + 1.0
   cetz.draw.content(
     (x, y),
     text(size: 9pt, style: "italic")[
@@ -37,7 +37,7 @@
 
 /// Draw time signature above the staff.
 #let draw-time-signature(time, base-y, sp, x) = {
-  let y = base-y + 0.3
+  let y = base-y + 0.4
   let (num, den) = time
   cetz.draw.content(
     (x, y),
@@ -101,40 +101,41 @@
 
 // ── Techniques ──
 
-/// Draw hammer-on arc between two beat positions.
+/// Draw hammer-on arc between two note positions, curving above the staff.
 #let draw-hammer-on(x1, x2, base-y, sp, note) = {
-  let string = note.string
-  let y = base-y - (string - 1) * sp
+  let y = base-y - (note.string - 1) * sp
   let mid-x = (x1 + x2) * 0.5
-  let arc-height = sp * 0.4
+  let r = (x2 - x1) * 0.5
+  let slur-y = y + sp * 0.2  // arc base slightly above string
   cetz.draw.arc(
-    (x1, y - arc-height * 0.3),
+    (x2, slur-y),
     start: 0deg, stop: 180deg,
-    radius: (x2 - x1) * 0.5,
+    radius: r,
     stroke: 0.3pt + black,
   )
   cetz.draw.content(
-    (mid-x, y + sp * 0.5),
+    (mid-x, slur-y + r + 0.12),
     text(size: 6pt)[H],
-    anchor: "north",
+    anchor: "south",
   )
 }
 
-/// Draw pull-off arc between two beat positions.
+/// Draw pull-off arc between two note positions, curving above the staff.
 #let draw-pull-off(x1, x2, base-y, sp, note) = {
-  let string = note.string
-  let y = base-y - (string - 1) * sp
+  let y = base-y - (note.string - 1) * sp
   let mid-x = (x1 + x2) * 0.5
+  let r = (x2 - x1) * 0.5
+  let slur-y = y + sp * 0.2
   cetz.draw.arc(
-    (x1, y - sp * 0.15),
+    (x2, slur-y),
     start: 0deg, stop: 180deg,
-    radius: (x2 - x1) * 0.5,
+    radius: r,
     stroke: 0.3pt + black,
   )
   cetz.draw.content(
-    (mid-x, y + sp * 0.5),
+    (mid-x, slur-y + r + 0.12),
     text(size: 6pt)[P],
-    anchor: "north",
+    anchor: "south",
   )
 }
 
@@ -153,16 +154,16 @@
 /// Draw a bend curve above the note with label.
 #let draw-bend(x, base-y, sp, note, bend-type) = {
   let y = base-y - (note.string - 1) * sp
-  // Arrow/curve above the note
-  cetz.draw.arc((x - 0.2, y - 0.1), start: 290deg, stop: 250deg,
+  // Arrow/curve above the note, pointing up-right
+  cetz.draw.arc((x, y + 0.15), start: 200deg, stop: 250deg,
     radius: 0.35,
     stroke: 0.4pt + black,
     mark: (end: ">", fill: black, scale: 0.6),
   )
-  // Label
+  // Label to the right of the bend
   let label = if bend-type == "full" { "full" } else if bend-type == "1/2" { "1/2" } else { bend-type }
   cetz.draw.content(
-    (x + 0.3, y + sp * 0.3),
+    (x + 0.45, y + sp * 0.55),
     text(size: 6pt)[#label],
     anchor: "west",
   )
