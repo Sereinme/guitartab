@@ -52,7 +52,7 @@
         // Muted string marker
         content(
           (x, 0.6),
-          text(size: 7pt, font: "DejaVu Sans")[×],
+          text(size: 7pt)[×],
           anchor: "south",
         )
       } else if f == 0 {
@@ -65,7 +65,7 @@
         // Fret is outside the visible range — show just the number
         content(
           (x, -0.3),
-          text(size: 6pt, font: "DejaVu Sans Mono")[#str(f)],
+          text(size: 6pt)[#str(f)],
           anchor: "north",
         )
       }
@@ -75,7 +75,7 @@
     if base-fret > 1 {
       content(
         (-0.6, -0.5),
-        text(size: 7pt, font: "DejaVu Sans Mono")[#str(base-fret)],
+        text(size: 7pt)[#str(base-fret)],
         anchor: "east",
       )
     }
@@ -84,7 +84,7 @@
     if name != "" {
       content(
         ((strings - 1) * cell * 0.5, 1.0),
-        text(size: 10pt, font: "DejaVu Sans", weight: "bold")[#name],
+        text(size: 10pt, weight: "bold")[#name],
         anchor: "south",
       )
     }

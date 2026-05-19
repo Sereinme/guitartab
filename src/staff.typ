@@ -108,7 +108,7 @@
             let y = base-y - (note.string - 1) * sp
             content(
               (center-x, y),
-              text(size: font-size, font: s.fret-font, str(note.fret)),
+              text(size: font-size, str(note.fret)),
               anchor: "center",
             )
           }
@@ -151,8 +151,8 @@
         notation.draw-bar-line(right-x, base-y, sp, bar-type)
 
         // Check for repeat-start on next measure
-        if m-i + 1 < line.len() {
-          if "repeat-start" in line.at(m-i + 1) and line.at(m-i + 1).at("repeat-start") {
+        if m-i + 1 < staff-line.len() {
+          if "repeat-start" in staff-line.at(m-i + 1) and staff-line.at(m-i + 1).at("repeat-start") {
             notation.draw-bar-line(right-x, base-y, sp, "repeat-start")
           }
         }

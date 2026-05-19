@@ -15,7 +15,7 @@
     let y = base-y - str * sp
     cetz.draw.content(
       (-0.1, y),
-      text(size: 8pt, font: "DejaVu Sans Mono", fill: luma(130))[
+      text(size: 8pt, fill: luma(130))[
         #tuning.at(5 - str)
       ],
       anchor: "east",
@@ -28,7 +28,7 @@
   let y = base-y + 0.6
   cetz.draw.content(
     (x, y),
-    text(size: 9pt, font: "DejaVu Sans Mono", style: "italic")[
+    text(size: 9pt, style: "italic")[
       \u{2669} \= #tempo
     ],
     anchor: "west",
@@ -41,7 +41,7 @@
   let (num, den) = time
   cetz.draw.content(
     (x, y),
-    text(size: 12pt, font: "DejaVu Sans", weight: "bold")[
+    text(size: 12pt, weight: "bold")[
       #num
       #den
     ],
@@ -92,7 +92,7 @@
   let y = base-y + 0.9
   cetz.draw.content(
     (x, y),
-    text(size: 8pt, font: "DejaVu Sans", weight: "bold", fill: luma(80))[
+    text(size: 8pt, weight: "bold", fill: luma(80))[
       #name
     ],
     anchor: "west",
@@ -115,7 +115,7 @@
   )
   cetz.draw.content(
     (mid-x, y + sp * 0.5),
-    text(size: 6pt, font: "DejaVu Sans Mono")[H],
+    text(size: 6pt)[H],
     anchor: "north",
   )
 }
@@ -133,7 +133,7 @@
   )
   cetz.draw.content(
     (mid-x, y + sp * 0.5),
-    text(size: 6pt, font: "DejaVu Sans Mono")[P],
+    text(size: 6pt)[P],
     anchor: "north",
   )
 }
@@ -163,7 +163,7 @@
   let label = if bend-type == "full" { "full" } else if bend-type == "1/2" { "1/2" } else { bend-type }
   cetz.draw.content(
     (x + 0.3, y + sp * 0.3),
-    text(size: 6pt, font: "DejaVu Sans Mono")[#label],
+    text(size: 6pt)[#label],
     anchor: "west",
   )
 }

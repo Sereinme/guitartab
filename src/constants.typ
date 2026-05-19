@@ -34,8 +34,7 @@
   line-separation: 2.5,
   // Font size for fret numbers
   fret-font-size: 9pt,
-  // Font for fret numbers (monospace keeps columns aligned)
-  fret-font: "DejaVu Sans Mono",
+  // Font for fret numbers removed — use document default
   // Line stroke
   string-stroke: 0.3pt + black,
   bar-stroke: 0.5pt + black,
