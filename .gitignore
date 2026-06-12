@@ -1,2 +1,15 @@
+# macOS
 .DS_Store
+
+# Build output
 *.pdf
+*.png
+*.svg
+
+# IDE
+.vscode/
+.idea/
+.claude/
+
+# Typst
+.cache/
