@@ -16,6 +16,7 @@
 #let tunings = constants.tunings
 #let get-tuning = constants.get-tuning
 #let defaults = constants.defaults
+#let palette = constants.palette
 
 #let tab-score = staff.tab-score
 #let tab-line = staff.tab-line

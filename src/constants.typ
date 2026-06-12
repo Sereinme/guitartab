@@ -16,6 +16,44 @@
   else { tunings.at(name, default: tunings.standard) }
 }
 
+/// Color palette for the package.
+#let palette = (
+  // Primary ink
+  ink: rgb("#1a1a2e"),
+  // String lines
+  string: rgb("#c0b8a8"),
+  // Fret wire
+  fret: rgb("#8a8070"),
+  // Bar lines
+  bar: rgb("#4a4a5a"),
+  // Nut / top fret
+  nut: rgb("#2a2a3a"),
+  // Hammer-on
+  hammer: rgb("#2563eb"),
+  // Pull-off
+  pull: rgb("#dc2626"),
+  // Slide
+  slide: rgb("#7c3aed"),
+  // Bend
+  bend: rgb("#ea580c"),
+  // Vibrato
+  vibrato: rgb("#0891b2"),
+  // Measure background (alternating)
+  measure-bg: rgb("#f8f6f2"),
+  // Tuning label
+  tuning-label: rgb("#9a9080"),
+  // Chord name
+  chord-name: rgb("#1a1a2e"),
+  // Finger dot
+  finger-dot: rgb("#1a1a2e"),
+  // Muted mark
+  muted: rgb("#888888"),
+  // Chord background
+  chord-bg: rgb("#fafaf8"),
+  // Chord border
+  chord-border: rgb("#e0dcd4"),
+)
+
 /// Default rendering style.
 #let defaults = (
   // Canvas
@@ -34,9 +72,8 @@
   line-separation: 2.5,
   // Font size for fret numbers
   fret-font-size: 9pt,
-  // Font for fret numbers removed — use document default
-  // Line stroke
-  string-stroke: 0.3pt + black,
-  bar-stroke: 0.5pt + black,
-  thin-bar-stroke: 0.3pt + black,
+  // Line strokes
+  string-stroke: 0.35pt + palette.string,
+  bar-stroke: 0.6pt + palette.bar,
+  thin-bar-stroke: 0.35pt + palette.bar,
 )
