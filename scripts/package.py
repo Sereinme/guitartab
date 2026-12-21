@@ -18,7 +18,12 @@ def build(directory):
         for name in files:
             entry = ZipInfo(f"guitartab/{VERSION}/{name}")
             entry.external_attr = 0o100644 << 16
-            package.writestr(entry, (ROOT / name).read_bytes(), compress_type=ZIP_DEFLATED)
+            # A checkout may point its demo at a private practice part.
+            if name == "demo.typ":
+                data = (ROOT / "examples/low-water.typ").read_bytes().replace(b'"../lib.typ"', b'"lib.typ"')
+            else:
+                data = (ROOT / name).read_bytes()
+            package.writestr(entry, data, compress_type=ZIP_DEFLATED)
     return archive
 
 

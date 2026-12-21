@@ -31,6 +31,25 @@ BAD = [
     ('#tab-line(mode:"both",tuning:tunings.standard)', 'tuning string 6 needs an octave'),
     ('#tab-line(tuning:"typo")', 'unknown tuning'),
     ('#block(width:12pt,tab-line(notes:(b,)))', 'measure 1: minimum width'),
+    ('#validate-note(n + (techniques: (harmonic: "unknown"),))', 'invalid harmonic'),
+    ('#tab-line(notes: ((notes: (n + (fret: 6, techniques: (harmonic: "natural")),)),))', 'unsupported natural harmonic node'),
+    ('#tab-line(notes: ((notes: (n + (fret: "x", techniques: (harmonic: "artificial")),)),))', 'dead note has no'),
+    ('#tab-line(notes: ((notes: (n + (fret: "x", techniques: (bend: "full")),)),))', 'dead note has no'),
+    ('#validate-note(n + (techniques: (bend: ((0,0), (4,1), (4,0), (12,1))),))', 'invalid bend point'),
+    ('#validate-note(n + (techniques: (bend: ((1,0), (12,1))),))', 'positions 0 to 12'),
+    ('#validate-note(n + (techniques: (bend: ((0,0), (11,1))),))', 'positions 0 to 12'),
+    ('#tab-line(notes: ((notes: (n + (techniques: (hammer-on: true)),)), b))', 'wrong hammer-on direction'),
+    ('#tab-line(notes: ((notes: (n + (techniques: (slide-up: true)),)), (notes: (n + (fret: 4),))))', 'wrong slide-up direction'),
+    ('#tab-line(notes: ((notes: (n + (tie: true),)), (notes: (n + (techniques: (harmonic: "natural")),))))', 'harmonic changes across a tie'),
+    ('#gp-score(measures-per-line: 0)', 'measures-per-line must be positive'),
+    ('#block(width: 10pt, gp-score(measures: ((beats: (b,)),)))', 'minimum width exceeds available space'),
+    ('#gp-book((title: "Study", measures: (), capo: -1))', 'capo must be a non-negative integer'),
+    ('#gp-book((title: "Study", measures: ((beats: (b,)*4),)), pages: ((),))', 'nonempty array of system starts'),
+    ('#gp-book((title: "Study", measures: ((beats: (b,)*4),)), pages: ((1, "2"),))', 'nonempty array of system starts'),
+    ('#gp-book((title: "Study", measures: ((beats: (b,)*4),)), pages: ((2,),))', 'system starts must increase'),
+    ('#gp-book((title: "Study", measures: ((beats: (b,)*4),)*2), pages: ((1,), (1,)))', 'system starts must increase'),
+    ('#gp-book((title: "Study", measures: ((beats: (b,)*4),)*20), pages: ((1,),))', 'too wide for the page'),
+    ('#gp-book((title: "Study", measures: ((beats: (b,)*4),)*10), pages: (range(1,11),))', 'insufficient vertical space'),
 ]
 
 
@@ -47,14 +66,19 @@ def compile_score(directory, source, target, *options, expected=None):
 
 def run(temp):
     subprocess.run(["typst", "--version"], check=True)
-    fixtures = [ROOT / "demo.typ", ROOT / "tests/core.typ", ROOT / "tests/edge.typ"]
-    fixtures += sorted((ROOT / "examples").glob("*.typ"))
+    fixtures = [ROOT / "examples/low-water.typ", ROOT / "tests/core.typ", ROOT / "tests/edge.typ", ROOT / "tests/articulations.typ"]
+    fixtures += sorted(set((ROOT / "examples").glob("*.typ")) - set(fixtures))
+    if (ROOT / "local-scores/lead.json").is_file():
+        fixtures.append(ROOT / "demo.typ")
     fixtures += sorted((ROOT / "tests/legacy").glob("*.typ"))
+    study = ROOT / "examples/articulations.typ"
     for i, path in enumerate(fixtures):
         command = TYPST + ["--root", str(ROOT), str(path), str(temp / f"case-{i}-{{p}}.svg")]
         result = subprocess.run(command, capture_output=True, text=True, timeout=60, cwd=ROOT)
         if result.returncode or result.stderr:
             raise RuntimeError(f"{path}: {result.stderr}")
+        if path == study and len(list(temp.glob(f"case-{i}-*.svg"))) != 1:
+            raise RuntimeError("Expected all six articulation studies on one page")
         print("OK", path.relative_to(ROOT))
     if len(list(temp.glob("case-0-*.svg"))) != 2:
         raise RuntimeError("Expected a two-page song with embedded fonts")
@@ -65,8 +89,20 @@ def run(temp):
     # relative import can make a missing file in the distribution pass.
     subprocess.run([sys.executable, ROOT / "scripts/package.py", temp], check=True, capture_output=True)
     with ZipFile(next(temp.glob("guitartab-*.zip"))) as package:
+        if any("local-scores/" in path or path.lower().endswith((".gp5", ".gp", ".json", ".pdf", ".mp3"))
+               for path in package.namelist()):
+            raise RuntimeError("Private score data in package")
         package.extractall(temp / "packages/local")
     installed = next((temp / "packages/local/guitartab").iterdir())
+    for path in sorted((installed / "examples").glob("*.typ")):
+        source = path.read_text().replace('"../lib.typ"', f'"@local/guitartab:{installed.name}"')
+        compile_score(temp, source, temp / f"example-{path.stem}.pdf", "--package-path", "packages")
+        if path.name == study.name:
+            compile_score(temp, source, temp / "study-{p}.svg", "--package-path", "packages")
+            pages = list(temp.glob("study-*.svg"))
+            if len(pages) != 1 or pages[0].read_bytes() != (temp / f"case-{fixtures.index(study)}-1.svg").read_bytes():
+                raise RuntimeError("Installed gp-book study differs from the checkout")
+    print("OK installed examples")
     snippets = re.findall(r"```typst\n(.*?)```", (installed / "README.md").read_text(), re.S)
     if not snippets:
         raise RuntimeError("No README examples")

@@ -1,19 +1,31 @@
 // 96 ticks/quarter makes even double-dotted 32nd triplets integral.
 #import "types.typ"
 #let ppq = 96
-#let connectors = ("hammer-on", "pull-off", "slide-up", "slide-down")
+#import "techniques.typ" as fx
 
-#let links(beat, next, at) = {
+#let links(notes, next, at) = {
   let result = ()
-  for (i, n) in beat.notes.enumerate() {
+  for (i, n) in notes.enumerate() {
     let t = n.at("techniques", default: (:))
-    let kinds = connectors.filter(k => t.at(k, default: false))
+    let kinds = fx.connectors.filter(k => t.at(k, default: false))
     if n.at("tie", default: false) { kinds.push("tie") }
     for kind in kinds {
       let target = next.find(other => other.string == n.string)
       assert(target != none and (kind != "tie" or (target.fret == n.fret and n.fret != "x")),
         message: at + ", note " + str(i + 1) + ": invalid " + kind + " target")
-      result.push((kind: kind, string: n.string))
+      let link = (kind: kind, string: n.string)
+      if kind == "tie" {
+        let last = if n.points == () { n.hold } else { n.points.last().last() }
+        if last > 0 { link.hold = last }
+        if n.vibrato { link.vibrato = true }
+        if n.tech.at("harmonic", default: false) != false { link.harmonic = n.tech.harmonic }
+      } else {
+        let up = kind in ("hammer-on", "slide-up")
+        assert(type(n.fret) == int and type(target.fret) == int and n.fret != target.fret
+          and (target.fret > n.fret) == up, message: at + ", note " + str(i + 1) + ": wrong " + kind + " direction")
+        if kind.starts-with("slide") and t.at("legato", default: false) { link.legato = true }
+      }
+      result.push(link)
     }
   }
   result
@@ -53,14 +65,10 @@
       let next = if i + 1 < m.beats.len() { m.beats.at(i + 1).notes }
         else if mi + 1 < bars.len() and bars.at(mi + 1).beats.len() > 0 { bars.at(mi + 1).beats.first().notes }
         else { () }
-      let outgoing = links(b, next, path)
       let tech = b.at("techniques", default: (:))
-      let notes = b.notes.enumerate().map(((j, n)) => {
-        let own = n.at("techniques", default: (:))
-        let inherited = if j == 0 { tech } else { (:) }
-        // v0.1 beat-level articulations do not specify the other endpoint.
-        n + (tech: inherited + own, local: connectors.filter(k => inherited.at(k, default: false) and k not in own))
-      })
+      let notes = b.notes.enumerate().map(((j, n)) => fx.normalize(n,
+        if j == 0 { tech } else { (:) }, previous, path + ", note " + str(j + 1)))
+      let outgoing = links(notes, next, path)
       events.push(b + (
         notes: notes, index: i, bar: mi, start: cursor, absolute: epoch + cursor, ticks: ticks,
         group: calc.quo(cursor, pulse), triplet: triplet, dots: dots, levels: calc.max(0, types.durations.position(d => d == b.duration) - 2),

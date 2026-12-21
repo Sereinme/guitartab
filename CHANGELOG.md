@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0
+
+- Draw dedicated TAB digits and center dead notes on the strings. Space
+  double digits by width and align repeated sixteenth-note runs by beat.
+- Add the `gp-book` print edition with lettered sections, running titles,
+  measure ranges and optional manual system and page breaks.
+- Add `gp-score` for monochrome, compact tablature with in-staff rests,
+  slurred phrases, below-staff tuplets and a Guitar Pro 5 style heading.
+- Add a single-voice GP5 converter to the source repository. The Typst
+  package includes two original studies and requires no external music font.
+- Engrave multi-stage bends, pre-bends, releases, vibrato across ties,
+  directional and grace slides, accents and staccato.
+- Support natural and octave artificial harmonics, including diamond heads
+  and pitch checks in linked notation. Add an original 18-bar study.
+- Check note-level slide, hammer-on and pull-off directions. Existing scores
+  may need corrected targets or new line breaks with the updated fret widths.
+
 ## 0.2.0
 
 - Lay out each system to the available width and paginate between systems. Short phrases keep their natural width.

@@ -1,5 +1,6 @@
 // Validators return copies at the same nesting level, including extension fields.
 #import "constants.typ": tunings
+#import "techniques.typ" as fx
 
 #let durations = ("1", "2", "4", "8", "16", "32")
 
@@ -18,8 +19,10 @@
   assert(type(value) == dictionary, message: at + ": techniques must be a dictionary")
   for (key, val) in value {
     if key == "bend" {
-      assert(val in ("full", "1/2", false), message: at + ": invalid bend")
-    } else if key in ("hammer-on", "pull-off", "slide-up", "slide-down", "vibrato", "palm-mute", "let-ring") {
+      let _ = fx.curve(val, at: at)
+    } else if key == "harmonic" {
+      assert(val in ("natural", "artificial", false), message: at + ": invalid harmonic")
+    } else if key in fx.boolean-marks {
       assert(type(val) == bool, message: at + ": " + key + " must be boolean")
     }
   }
@@ -54,6 +57,10 @@
   if "grace" in beat {
     assert(beat.notes != (), message: at + ": grace needs a main note")
     beat.grace = validate-note(beat.grace, at: at + ", grace")
+    if beat.grace.at("transition", default: none) == "slide" {
+      assert(beat.notes.any(n => n.string == beat.grace.string and type(n.fret) == int)
+        and type(beat.grace.fret) == int, message: at + ": grace slide needs a pitched target on the same string")
+    }
   }
   beat
 }

@@ -2,7 +2,7 @@
 // (c) 2026 Sereinme. MIT License.
 //
 // Usage:
-//   #import "@local/guitartab:0.2.0": *
+//   #import "@local/guitartab:0.3.0": *
 //   #tab-score(measures: (...), tuning: "standard")
 
 #import "src/constants.typ"
@@ -26,3 +26,5 @@
 #let validate-note = types.validate-note
 #let validate-beat = types.validate-beat
 #let validate-measure = types.validate-measure
+#import "src/gp.typ": gp-score
+#import "src/book.typ": gp-book

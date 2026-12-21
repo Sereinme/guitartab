@@ -50,6 +50,9 @@
   }
   if h.midi == none {
     for i in (-1, 1) { d.line((u - 2.6, y - i*2.6), (u + 2.6, y + i*2.6), stroke: 1pt + ink) }
+  } else if h.at("harmonic", default: false) {
+    d.line((u - 3.6, y), (u, y + 3.3), (u + 3.6, y), (u, y - 3.3), close: true,
+      stroke: 0.95pt + ink, fill: if open { none } else { ink })
   } else { oval(u, y, open: open, small: grace) }
   if grace {
     d.line((u + 2, y), (u + 2, y + 11), (u + 5, y + 8), stroke: fine)

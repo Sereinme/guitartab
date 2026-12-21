@@ -1,6 +1,6 @@
 [package]
 name = "guitartab"
-version = "0.2.0"
+version = "0.3.0"
 entrypoint = "lib.typ"
 compiler = "0.15.1"
 authors = ["Sereinme <sereinme@foxmail.com>"]
@@ -9,4 +9,4 @@ description = "Typeset guitar tablature, linked standard notation and chord diag
 keywords = ["guitar", "tablature", "chords", "music", "fretboard"]
 categories = ["visualization"]
 repository = "https://github.com/Sereinme/guitartab"
-exclude = ["tests/**", "specs/**", "scripts/**", "tmp/**", "output/**", "*.pdf"]
+exclude = ["local-scores/**", "demo.typ", "tests/**", "specs/**", "scripts/**", "tmp/**", "output/**", "*.pdf"]

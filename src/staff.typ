@@ -20,10 +20,11 @@
   let techniques = 0
   for e in events {
     for n in e.notes {
-      if n.tech.at("bend", default: false) != false {
-        techniques = calc.max(techniques, if n.tech.at("vibrato", default: false) { 28 } else { 21 })
+      if n.points != () or n.hold > 0 {
+        techniques = calc.max(techniques, if n.vibrato { 33 } else { 25 })
       }
-      if n.local != () or n.tech.at("vibrato", default: false) or e.outgoing != () {
+      if (n.local != () or e.outgoing != () or n.tech.at("harmonic", default: false) != false
+        or n.vibrato or ("accent", "staccato").any(k => n.tech.at(k, default: false))) {
         techniques = calc.max(techniques, 13)
       }
     }
@@ -64,6 +65,8 @@
     }
     for e in events {
       for n in e.notes { marks.articulation(e, n, -(n.string - 1)*sp, 0) }
+      if marks.active(e, "accent") { d.line((e.x - 3, 12), (e.x + 3, 10), (e.x - 3, 8), stroke: rhythm.fine) }
+      if marks.active(e, "staccato") { rhythm.dot(e.x, 7, r: 0.92) }
     }
     marks.links(bars, sp, base)
     if has-tuplets {
@@ -75,6 +78,27 @@
         if "chord" in e { d.content((e.x, y), label(e.chord, bold: true, size: 10)) }
       }
       y += 13
+    }
+    if bars.any(m => "number" in m) {
+      for m in bars {
+        if "number" in m {
+          let number = text(size: 7.7pt, fill: rgb("#586777"), str(m.number))
+          let id = m.at("target", default: none)
+          d.content((m.x + 1, y), if id == none { number } else { [#number#std.label(id)] }, anchor: "west")
+          if "harmony" in m {
+            d.content((m.x + 17, y), text(size: 9.6pt, weight: "bold", fill: marks.accent-color, m.harmony), anchor: "west")
+          }
+        }
+      }
+      y += 12
+    }
+    if bars.any(m => "text" in m) {
+      for m in bars {
+        if "text" in m {
+          d.content((m.x, y), label(m.text, size: 8, italic: true), anchor: "west")
+        }
+      }
+      y += 11
     }
     if endings { marks.endings(bars, y + 6); y += 15 }
     for m in bars {
@@ -103,7 +127,7 @@
   })
 }
 
-#let score(measures, tuning, capo, tempo, time, per-line, font-size, mode, strict, compact) = {
+#let score(measures, tuning, capo, tempo, time, per-line, font-size, mode, strict, compact, system-gap: 22pt) = {
   assert(mode in ("tab", "both"), message: "mode must be tab or both")
   assert(type(capo) == int and capo >= 0, message: "capo must be a non-negative integer")
   assert(type(per-line) == int and per-line >= 1, message: "measures-per-line must be positive")
@@ -124,15 +148,15 @@
     let info-width = if info == "" { 0 } else { engrave.width(label(info, size: 9, italic: true)) }
     let rows = engrave.systems(bars, prefix, size.width / 1pt, per-line, compact: compact, info-width: info-width)
     for (i, row) in rows.enumerate() {
-      block(breakable: false, above: if i == 0 { 8pt } else { 22pt }, below: 8pt,
+      block(breakable: false, above: if i == 0 { 8pt } else { system-gap }, below: 8pt,
         render(row, strings, fs, both, i + 1 == rows.len(), if i == 0 { info } else { "" }))
     }
   })
 }
 
 #let tab-score(measures: (), tuning: "standard", capo: 0, tempo: none, time: (4, 4),
-  measures-per-line: 4, font-size: constants.defaults.fret-font-size, mode: "tab", strict: false) = {
-  score(measures, tuning, capo, tempo, time, measures-per-line, font-size, mode, strict, false)
+  measures-per-line: 4, font-size: constants.defaults.fret-font-size, mode: "tab", strict: false, system-gap: 22pt) = {
+  score(measures, tuning, capo, tempo, time, measures-per-line, font-size, mode, strict, false, system-gap: system-gap)
 }
 
 #let tab-line(notes: (), tuning: "standard", capo: 0, tempo: none, time: (4, 4),

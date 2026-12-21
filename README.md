@@ -2,11 +2,11 @@
 
 Typeset six-string guitar music in [Typst](https://typst.app/). Write a phrase once and print tablature alone or add a synchronized treble staff. The same input works for short exercises and multi-page scores.
 
-[Read the two-page score *Low Water*](https://github.com/Sereinme/guitartab/releases/download/v0.2.0/Low-Water.pdf) · [Score source](demo.typ) · [Rhythm examples](examples/rhythm.typ) · [Techniques](examples/techniques.typ)
+[Articulation studies · TAB](https://github.com/Sereinme/guitartab/releases/download/v0.3.0/Articulation-Studies.pdf) · [Study source](examples/articulations.typ) · [Low Water · linked staves](https://github.com/Sereinme/guitartab/releases/download/v0.3.0/Low-Water.pdf) · [Score source](examples/low-water.typ)
 
-## Install 0.2.0
+## Install 0.3.0
 
-Use Typst 0.15.1 or newer. Download the [local package ZIP](https://github.com/Sereinme/guitartab/releases/download/v0.2.0/guitartab-0.2.0.zip) and extract it into the `local` directory under your [Typst package path](https://github.com/typst/packages#local-packages). The archive includes the `guitartab/0.2.0/` directories.
+Use Typst 0.15.1 or newer. Download the [local package ZIP](https://github.com/Sereinme/guitartab/releases/download/v0.3.0/guitartab-0.3.0.zip) and extract it into the `local` directory under your [Typst package path](https://github.com/typst/packages#local-packages). The archive includes the `guitartab/0.3.0/` directories.
 
 | Platform | Extract into |
 | --- | --- |
@@ -14,14 +14,14 @@ Use Typst 0.15.1 or newer. Download the [local package ZIP](https://github.com/S
 | Linux | `$XDG_DATA_HOME/typst/packages/local/` or `~/.local/share/typst/packages/local/` |
 | Windows | `%APPDATA%\typst\packages\local\` |
 
-You should now have `local/guitartab/0.2.0/typst.toml`. Typst downloads CeTZ 0.5.2 and its dependencies on first use. No separate music font is needed. In a checkout you can instead import `"lib.typ"` directly from a file at the root.
+You should now have `local/guitartab/0.3.0/typst.toml`. Typst downloads CeTZ 0.5.2 and its dependencies on first use. No separate music font is needed. In a checkout you can instead import `"lib.typ"` directly from a file at the root.
 
 ## A first phrase
 
 Each event occupies one place in time. Notes in the same event sound together. Strings run from 1 (highest) to 6 (lowest). Fret 0 means the open string, relative to the capo.
 
 ```typst
-#import "@local/guitartab:0.2.0": *
+#import "@local/guitartab:0.3.0": *
 
 #let phrase = (
   (notes: ((string: 5, fret: 0), (string: 4, fret: 2))),
@@ -37,7 +37,7 @@ Each event occupies one place in time. Notes in the same event sound together. S
 ## Rhythm and articulation
 
 ```typst
-#import "@local/guitartab:0.2.0": *
+#import "@local/guitartab:0.3.0": *
 
 #let eighth(f) = (notes: ((string: 3, fret: f),), duration: "8")
 #tab-score(strict: true, measures-per-line: 1, measures: (
@@ -63,10 +63,12 @@ Each event occupies one place in time. Notes in the same event sound together. S
 | --- | --- |
 | `tab-line(notes: …)` | One measure at natural width, compressed to fit when possible. The argument is an array of events. |
 | `tab-score(measures: …)` | An array of measure dictionaries. Fills the available width, wrapping at bar lines and allowing page breaks between systems. |
+| `gp-book(score)` | Print a complete part with vector fret figures, 7.4 pt string spacing, lettered sections and automatic or manual page turns. |
+| `gp-score(measures: …)` | Compact Guitar Pro 5 style TAB with 6.8 pt string spacing and monospaced figures. |
 | `song(title, measures: …)` | Adds optional `music` and `lyrics` credits, tuning, tempo, capo and a row of `chords` dictionaries for `chord-diagram`. |
 | `chord-diagram(name: …, fingers: …)` | Six fret values **from string 6 to 1**. Use `"x"` for a muted string, 0 for an open string. Options include `frets: 5`, `base-fret: 1` and `size: 6em`. |
 
-The three score functions accept `tuning: "standard"`, `capo: 0`, `tempo: none` (BPM), `time: (4, 4)`, `font-size: 9pt` (fret numbers), `mode: "tab"` or `"both"`, and `strict: false`. For scores and songs, `measures-per-line: 4` is an upper bound. A single bar that cannot fit reports the required width. Use a wider container or split the music at a suitable boundary.
+`tab-line`, `tab-score` and `song` accept `tuning: "standard"`, `capo: 0`, `tempo: none` (BPM), `time: (4, 4)`, `font-size: 9pt` (fret numbers), `mode: "tab"` or `"both"`, and `strict: false`. For scores and songs, `measures-per-line: 4` is an upper bound. A single bar that cannot fit reports the required width. Use a wider container or split the music at a suitable boundary.
 
 ### Event reference
 
@@ -90,7 +92,7 @@ The three score functions accept `tuning: "standard"`, `capo: 0`, `tempo: none` 
 The presets are `standard`, `drop-d`, `eb`, `open-g`, `open-d` and `dadgad`. A custom tuning is a six-item array from low to high. For linked staves, include the octave on each note. The written pitch is one octave above the sounding pitch, including the capo. In the absence of key signatures, open strings retain their spelling and other chromatic notes use sharps. Accidentals reset at each bar.
 
 ```typst
-#import "@local/guitartab:0.2.0": *
+#import "@local/guitartab:0.3.0": *
 
 #song([Open strings], music: [A. Player], tempo: 80,
   mode: "both", tuning: ("D2", "A2", "D3", "G3", "B3", "E4"),
@@ -102,7 +104,14 @@ The presets are `standard`, `drop-d`, `eb`, `open-g`, `open-d` and `dadgad`. A c
   )),))
 ```
 
-This version supports one rhythmic voice and simultaneous chords. It does not import Guitar Pro files, derive chord names or play audio.
+The Typst package supports one rhythmic voice and simultaneous chords. It does not derive chord names or play audio. The source repository includes a separate Python converter for selected GP5 files.
+
+### Upgrading from 0.2.0
+
+Change the import to `@local/guitartab:0.3.0`. Existing score functions now use
+vector fret figures. Their measured widths can change line breaks. Check the
+direction of each note-level slide, hammer-on and pull-off against its target.
+For the new full-page layout, pass the score dictionary to `gp-book`.
 
 ### Upgrading from 0.1.0
 
@@ -110,17 +119,119 @@ Existing beat-level techniques remain local marks on the first note. To specify 
 
 Missing durations still default to quarters and incomplete measures remain valid by default. Invalid strings, duplicate strings, unknown tunings and malformed durations now raise diagnostics. The validators `validate-note`, `validate-beat`, `validate-measure` return normalized dictionaries. The library also exports `duration-to-beats`, `get-tuning`, `tunings`, `defaults` and `palette`.
 
+## Lead guitar
+
+### Compact tablature
+
+[`gp-score`](src/gp.typ) uses the event format above and prints a monochrome,
+tab-only part modeled on Guitar Pro 5 exports. It draws rests on the strings,
+stems beneath them and triplet brackets under the beams. A plain tied note
+continues under an arc without repeating the fret. Bend labels use `1/2` and
+`full`. Consecutive hammer-ons and pull-offs share a slur, with the fret
+direction indicating the technique. The annotated `tab-score` retains H/P letters.
+
+The `gp-score` preset accepts `title`, `subtitle`, `artist`, `album`, `words`,
+`music`, `tempo-name`, `tempo`, `time`, `tuning`, `capo`, `strict` and
+`measures-per-line`. The last option caps the number of measures at eight by
+default. For the reference geometry use a 595 × 842 pt page with 28.5 pt left
+and 28 pt right margins. String spacing is 6.8 pt. The renderer uses Typst's
+bundled fonts and original vector marks. Exact glyphs, bend shapes and line
+breaks can differ from Guitar Pro.
+
+### Print edition
+
+[`gp-book(score)`](src/book.typ) sets a complete part on 595 × 842 pt pages.
+The print edition uses 7.4 pt between strings, with 5.6 pt tall figures,
+lighter rules, lettered rehearsal marks, running titles and measure ranges.
+The [vector fret figures](src/frets.typ) use an open zero, a narrow one
+and measured spacing for double digits, harmonics and grace notes.
+They also appear in `tab-line` and `tab-score` at the selected font size.
+The compact `gp-score` preset retains the original GP5 geometry.
+The score dictionary needs `title` and `measures`. The heading uses `artist`,
+`album` (or `subtitle`), `music`, `tempo-name` and `tempo` when present.
+Set `part` to change the instrument label and `strict: false` to allow
+incomplete bars. See the [18-bar technique study](examples/articulations.typ).
+
+```typst
+#import "@local/guitartab:0.3.0": gp-book
+
+#let pick(f, ..marks) = (notes: ((string: 3, fret: f, techniques: marks.named()),))
+#gp-book((
+  title: "Legato study", tempo: 92,
+  measures: (
+    (marker: "Slides", beats: (pick(5, slide-up: true), pick(7), pick(9), pick(7))),
+    (beats: (pick(5, hammer-on: true), pick(7, pull-off: true), pick(5), pick(7, vibrato: true))),
+  ),
+))
+```
+
+The default `pages: auto` balances systems across pages. To place page turns
+by hand, supply a group of system starts for each page. For example,
+`gp-book(score, pages: ((1, 5), (9, 13)))` starts the second page at bar 9.
+Starts count from 1 in the input sequence, independent of printed numbers.
+All connections are resolved before the part is divided into systems.
+Manually planned systems use proportional spacing for fast runs when the
+whole row fits. Wider markings and dense rhythms keep their minimum gaps.
+
+### Techniques
+
+- Note-level `hammer-on`, `pull-off`, `slide-up` and `slide-down` validate the
+  direction to the next note on the same string. Add `legato: true` for a
+  slurred slide. Standalone slides use `slide-in-up`, `slide-in-down`,
+  `slide-out-up` or `slide-out-down`. A grace note accepts `transition: "slide"`.
+- Use `bend: "1/4"`, `"1/2"`, `"full"` or `"1 1/2"`. Custom points such as
+  `bend: ((0, 0), (3, 1), (7, 1), (12, 0))` describe a rise, hold and release.
+  Positions increase from 0 through 12 within the event. Heights are in
+  whole tones from 0 through 3. A nonzero starting height is a pre-bend.
+  The tab curve carries the pitch change. The linked staff shows the base pitch.
+- `harmonic: "natural"` supports nodes at frets 5, 7, 12, 19 and 24.
+  `harmonic: "artificial"` models a touch twelve frets above the fretted note.
+  Linked notation uses diamond heads. `accent` and `staccato` take booleans.
+- `tab-score` also accepts `system-gap` and the optional measure fields
+  `number`, `harmony`, `text` and `target`. A target labels its printed number.
+
+### Local GP5 practice part
+
+For a GP5 part, work from the [source checkout](https://github.com/Sereinme/guitartab/tree/v0.3.0).
+Run the converter first to create `local-scores/lead.json` for the checkout's
+`demo.typ`. The default is the print edition. Use `--input mode=gp` for compact
+TAB. The installation ZIP contains the original *Low Water* demo and the
+technique study. Both work without Python or private score files.
+
+```sh
+uv run --with PyGuitarPro==0.11 python scripts/import_lead.py "/path/to/lead.gp5"
+typst compile --ignore-system-fonts demo.typ demo.pdf
+typst compile --ignore-system-fonts --input mode=gp demo.typ gp.pdf
+typst compile --ignore-system-fonts --input mode=both demo.typ linked.pdf
+```
+
+The importer reads one six-string track (`--track 1` by default) with a
+single active voice, contiguous complete bars and simple equal triplets.
+It preserves written measures without expanding repeats. Other tuplets,
+simultaneous voices and non-natural GP harmonic types need manual editing.
+Use `--encoding gbk` for older Chinese files when appropriate. For optional
+bar-level chord captions in `--input mode=tab` or `both`, pass
+`--chords chords.json` with a mapping such as `{"2": ["A", "B"]}`.
+For alternate input use `--out local-scores/part.json` with the importer
+and `--input lead=local-scores/part.json` with Typst.
+
 ## Development
 
 Run these commands from the checkout root. Python 3.9+ is sufficient for the test runner and ZIP builder.
 
 ```sh
-typst compile --root . demo.typ demo.pdf
+typst compile --root . examples/low-water.typ low-water.pdf
+typst compile --root . examples/articulations.typ articulations.pdf
 typst compile --root . examples/rhythm.typ rhythm.pdf
 python3 tests/run.py
 python3 scripts/package.py
 ```
 
-The tests use Typst's embedded fonts, check diagnostics and compare the installed ZIP's score with the checkout. The ZIP builder writes to `output/release/` by default.
+The tests use Typst's embedded fonts, check diagnostics and compare the installed ZIP's score with the checkout. When local lead data exists the suite also compiles the full demo. The ZIP builder writes to `output/release/` by default.
+
+To check an export against the same part in a local Guitar Pro 5 vector PDF,
+run `uv run --with pymupdf python tests/compare_gp.py reference.pdf gp.pdf`.
+It checks the first bar of every system and reports the largest differences
+in position, width and string spacing. Pass `--pages 1` for the first page.
 
 [MIT license](LICENSE)

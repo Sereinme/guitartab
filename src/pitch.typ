@@ -1,3 +1,4 @@
+#import "techniques.typ" as fx
 // Open-string sounding pitches, ordered from the sixth string to the first.
 #let octaves = (
   standard: (2, 2, 3, 3, 3, 4), drop-d: (2, 2, 3, 3, 3, 4),
@@ -30,12 +31,12 @@
 #let written(n, strings, capo) = {
   if n.fret == "x" { return (step: 4, alt: none, midi: none) }
   let open = strings.at(6 - n.string)
-  let midi = open.midi + capo + n.fret
+  let midi = open.midi + capo + fx.displacement(n)
   let pc = calc.rem(midi, 12)
   let oct = calc.quo(midi, 12) - 1
   let degree = naturals.filter(v => v <= pc).len() - 1
   let alt = pc - naturals.at(degree)
-  if n.fret + capo == 0 {
+  if fx.displacement(n) + capo == 0 {
     degree = open.degree
     oct = open.octave
     alt = open.alt
@@ -66,7 +67,7 @@
       let tied = e.incoming.any(link => link.kind == "tie" and link.string == n.string)
       let sign = h.alt != none and state.at(key, default: 0) != h.alt and not tied
       if h.alt != none and not tied { state.insert(key, h.alt) }
-      heads.push(h + (sign: sign, strings: (n.string,)))
+      heads.push(h + (sign: sign, strings: (n.string,), harmonic: n.tech.at("harmonic", default: false) != false))
     }
     heads = heads.sorted(key: h => h.step)
     let last = -100

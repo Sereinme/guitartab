@@ -2,6 +2,7 @@
 .DS_Store
 
 # Build output
+__pycache__/
 *.pdf
 *.png
 *.svg
@@ -18,3 +19,7 @@
 .cache/
 
 AGENTS.md
+.openbitfun/
+
+# User-supplied scores and their exports
+/local-scores/

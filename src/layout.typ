@@ -1,5 +1,7 @@
 // Coordinates are in points. Only the measurement pass needs a Typst context.
 #import "pitch.typ"
+#import "techniques.typ" as fx
+#import "frets.typ"
 #import "timing.typ": ppq
 #import "constants.typ": palette
 
@@ -8,7 +10,7 @@
   style: if italic { "italic" } else { "normal" }, fill: palette.ink, body,
 )
 #let width(body) = measure(body).width / 1pt
-#let number(fret, fs) = label(str(fret), size: fs, bold: true)
+#let number(fret, fs) = frets.number(fret, size: fs)
 #let signature-width(time) = calc.max(..time.map(n => width(label(str(n), size: 13, bold: true)))) + 6
 #let tuning-width(strings) = calc.max(..strings.map(s => width(label(s.label, size: 7)))) + 5
 
@@ -27,12 +29,21 @@
         if e.heads.any(h => h.shift != 0) { right += 6 }
       }
       for (j, n) in e.notes.enumerate() {
-        let half = width(number(n.fret, fs))/2 + 1.1
+        let figure = fx.fret-label(n)
+        let half = width(number(figure, fs))/2 + 1.1
+        e.notes.at(j).figure = figure
         e.notes.at(j).half = half
         left = calc.max(left, half)
         right = calc.max(right, half)
-        if n.tech.at("bend", default: false) != false { right = calc.max(right, 18) }
-        if n.tech.at("vibrato", default: false) { right = calc.max(right, 12) }
+        if n.points != () { right = calc.max(right, half + fx.bend-width(n.points)) }
+        if n.tech.at("harmonic", default: false) != false { left = calc.max(left, 9); right = calc.max(right, 9) }
+        if fx.slide-ends.any(k => k.starts-with("slide-in") and n.tech.at(k, default: false)) {
+          left = calc.max(left, half + 8)
+        }
+        if fx.slide-ends.any(k => k.starts-with("slide-out") and n.tech.at(k, default: false)) {
+          right = calc.max(right, half + 10)
+        }
+        if n.vibrato { right = calc.max(right, 12) }
         if n.local.len() > 0 { right = calc.max(right, half + 5) }
         if n.tech.at("palm-mute", default: false) { right = calc.max(right, 16) }
         if n.tech.at("let-ring", default: false) { right = calc.max(right, 24) }
@@ -43,10 +54,18 @@
         left = e.grace-gap + calc.max(5, width(number(e.grace.fret, 7))/2)
         if both and e.grace-head.sign { left += 5 }
       }
-      if e.incoming != () { left += 3 }
-      if e.outgoing != () { right += 5 }
+      if e.incoming != () { left += 2 }
+      if e.outgoing != () { right += 4 }
       if e.dots > 0 { right += 3 * e.dots }
-      if e.levels > 0 { right = calc.max(right, if both { 9 } else { 7 }) }
+      if e.levels > 0 {
+        // A short value within a beam group has no flag to clear.
+        let shared = (e.index - 1, e.index + 1).any(j => {
+          if j < 0 or j >= m.beats.len() { return false }
+          let b = m.beats.at(j)
+          not b.rest and b.levels > 0 and b.group == e.group and b.triplet == e.triplet
+        })
+        if not shared { right = calc.max(right, if both { 9 } else { 7 }) }
+      }
       for field in ("chord", "dynamic") {
         if field in e {
           let half = width(label(e.at(field), bold: true, italic: field == "dynamic", size: 10))/2
@@ -66,6 +85,11 @@
       minimum += gap
     }
     let min-bar = if "marker" in m { width(label(m.marker, size: 9, bold: true)) + 10 } else { 0 }
+    if "number" in m {
+      let harmony-width = width(label(m.at("harmony", default: ""), size: 9.6, bold: true))
+      min-bar = calc.max(min-bar, 21 + harmony-width)
+    }
+    if "text" in m { min-bar = calc.max(min-bar, width(label(m.text, size: 8, italic: true)) + 4) }
     if "ending" in m { min-bar = calc.max(min-bar, 18) }
     if events == () { min-bar = calc.max(min-bar, fixed + 18) }
     if min-bar > minimum {
@@ -79,16 +103,19 @@
   bars
 }
 
-// Solve sum(max(gap_i, k * ticks_i)) = available by freezing constrained gaps.
+// By default space events linearly in time. Compact tablature can supply
+// optical weights without mutating the timeline.
+#let weight(e) = e.at("weight", default: e.ticks)
+// Solve sum(max(gap_i, k * weight_i)) = available by freezing constrained gaps.
 // Each iteration fixes at least one more event, or returns the common scale.
 #let spacing(events, available) = {
   let free = events
   while free.len() > 0 {
-    let k = available / free.map(e => e.ticks).sum()
-    let tight = free.filter(e => e.gap > k * e.ticks)
+    let k = available / free.map(weight).sum()
+    let tight = free.filter(e => e.gap > k * weight(e))
     if tight == () { return k }
     available -= tight.map(e => e.gap).sum()
-    free = free.filter(e => e.gap <= k * e.ticks)
+    free = free.filter(e => e.gap <= k * weight(e))
   }
   0
 }
@@ -107,7 +134,7 @@
     let start = x
     x += m.offset
     for (j, e) in m.beats.enumerate() {
-      let span = calc.max(e.gap, e.ticks * k)
+      let span = calc.max(e.gap, weight(e) * k)
       m.beats.at(j) += (x: x, span: span)
       x += span
     }
