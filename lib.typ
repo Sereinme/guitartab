@@ -2,15 +2,14 @@
 // (c) 2026 Sereinme. MIT License.
 //
 // Usage:
-//   #import "@preview/guitartab:0.1.0": *
+//   #import "@local/guitartab:0.2.0": *
 //   #tab-score(measures: (...), tuning: "standard")
 
 #import "src/constants.typ"
 #import "src/types.typ"
 #import "src/staff.typ"
-#import "src/notation.typ"
 #import "src/chord.typ"
-#import "src/rhythm.typ"
+#import "src/song.typ": song
 
 // Re-export public API
 #let tunings = constants.tunings

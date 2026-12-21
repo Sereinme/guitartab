@@ -1,75 +1,80 @@
-// guitartab/src/types.typ — data types and validation helpers
-
+// Validators return copies at the same nesting level, including extension fields.
 #import "constants.typ": tunings
 
-/// Validate a note dictionary. Returns the note or raises an error.
-#let validate-note(note) = {
-  assert(type(note) == dictionary, message: "Note must be a dictionary, got " + type(note))
-  assert("string" in note, message: "Note missing 'string' key")
-  assert("fret" in note, message: "Note missing 'fret' key")
-  let s = note.string
-  assert(type(s) == integer and s >= 1 and s <= 6,
-    message: "Note string must be 1-6, got " + str(s))
+#let durations = ("1", "2", "4", "8", "16", "32")
+
+#let duration-to-beats(dur) = {
+  assert(dur in durations, message: "invalid duration: " + repr(dur))
+  4 / int(dur)
+}
+
+#let check-time(time, at: "score") = {
+  assert(type(time) == array and time.len() == 2 and type(time.first()) == int
+    and time.first() > 0 and type(time.last()) == int and time.last() in (1, 2, 4, 8, 16, 32),
+    message: at + ": time must be (positive numerator, power of two up to 32)")
+}
+
+#let check-techniques(value, at) = {
+  assert(type(value) == dictionary, message: at + ": techniques must be a dictionary")
+  for (key, val) in value {
+    if key == "bend" {
+      assert(val in ("full", "1/2", false), message: at + ": invalid bend")
+    } else if key in ("hammer-on", "pull-off", "slide-up", "slide-down", "vibrato", "palm-mute", "let-ring") {
+      assert(type(val) == bool, message: at + ": " + key + " must be boolean")
+    }
+  }
+}
+
+#let validate-note(note, at: "note") = {
+  assert(type(note) == dictionary, message: at + ": expected note dictionary, got " + repr(type(note)))
+  let s = note.at("string", default: none)
+  let f = note.at("fret", default: none)
+  assert(type(s) == int and s >= 1 and s <= 6, message: at + ": string must be 1-6")
+  assert(f == "x" or (type(f) == int and f >= 0), message: at + ": invalid fret")
+  assert(type(note.at("tie", default: false)) == bool, message: at + ": tie must be boolean")
+  if "techniques" in note { check-techniques(note.techniques, at) }
   note
 }
 
-/// Validate a beat dictionary.
-#let validate-beat(beat) = {
-  assert(type(beat) == dictionary, message: "Beat must be a dictionary")
-  assert("notes" in beat, message: "Beat missing 'notes' key")
-  for note in beat.notes {
-    validate-note(note)
+#let validate-beat(beat, at: "beat") = {
+  assert(type(beat) == dictionary and type(beat.at("notes", default: none)) == array,
+    message: at + ": notes must be an array")
+  let seen = ()
+  for (i, note) in beat.notes.enumerate() {
+    let path = at + ", note " + str(i + 1)
+    let checked = validate-note(note, at: path)
+    assert(checked.string not in seen, message: path + ": duplicate string")
+    seen.push(checked.string)
+    beat.notes.at(i) = checked
   }
-  // Default duration to quarter note
-  if "duration" not in beat {
-    beat.duration = "4"
+  beat.duration = beat.at("duration", default: "4")
+  assert(beat.duration in durations, message: at + ": invalid duration " + repr(beat.duration))
+  assert(type(beat.at("dots", default: 0)) == int and beat.at("dots", default: 0) in (0, 1, 2), message: at + ": dots must be 0, 1 or 2")
+  if "techniques" in beat { check-techniques(beat.techniques, at) }
+  if "grace" in beat {
+    assert(beat.notes != (), message: at + ": grace needs a main note")
+    beat.grace = validate-note(beat.grace, at: at + ", grace")
   }
   beat
 }
 
-/// Validate a measure dictionary.
-#let validate-measure(measure) = {
-  assert(type(measure) == dictionary, message: "Measure must be a dictionary")
-  assert("beats" in measure, message: "Measure missing 'beats' key")
-  assert(type(measure.beats) == array, message: "Measure beats must be an array")
-  for beat in measure.beats {
-    validate-beat(beat)
+#let validate-measure(m, at: "measure") = {
+  assert(type(m) == dictionary and type(m.at("beats", default: none)) == array,
+    message: at + ": beats must be an array")
+  if "time" in m { check-time(m.time, at: at) }
+  for key in ("partial", "repeat-start", "repeat-end", "double-bar") {
+    assert(type(m.at(key, default: false)) == bool, message: at + ": " + key + " must be boolean")
   }
-  measure
+  m.beats = m.beats.enumerate().map(((i, beat)) => validate-beat(beat, at: at + ", beat " + str(i + 1)))
+  m
 }
 
-/// Parse duration string to a numeric multiplier.
-/// "1" → 4.0, "2" → 2.0, "4" → 1.0, "8" → 0.5, "16" → 0.25, "32" → 0.125
-#let duration-to-beats(dur) = {
-  if type(dur) == str {
-    let base = int(dur)
-    if base == 1 { return 4.0 }
-    if base == 2 { return 2.0 }
-    if base == 4 { return 1.0 }
-    if base == 8 { return 0.5 }
-    if base == 16 { return 0.25 }
-    if base == 32 { return 0.125 }
-  }
-  // Default: quarter note = 1 beat
-  1.0
-}
-
-/// Calculate total beats in a measure (sum of beat durations).
-#let measure-total-beats(measure, time-sig) = {
-  let total = 0.0
-  for beat in measure.beats {
-    total += duration-to-beats(beat.at("duration", default: "4"))
-  }
-  total
-}
-
-/// Convert user tuning input to display labels (just the note name).
 #let normalize-tuning(input) = {
   if type(input) == str {
-    tunings.at(input, default: tunings.standard)
-  } else if type(input) == array {
-    input
-  } else {
-    tunings.standard
+    assert(input in tunings, message: "unknown tuning " + input)
+    return tunings.at(input)
   }
+  assert(type(input) == array and input.len() == 6 and input.all(n => type(n) == str),
+    message: "tuning needs six strings, low to high")
+  input
 }

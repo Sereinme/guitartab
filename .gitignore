@@ -5,6 +5,8 @@
 *.pdf
 *.png
 *.svg
+/output/release/
+/tmp/pdfs/
 
 # IDE
 .vscode/

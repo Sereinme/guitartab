@@ -1,194 +1,141 @@
-// guitartab/src/staff.typ — core tab staff rendering using Cetz
-
+// One context collects metrics and one unbreakable canvas renders each system.
 #import "@preview/cetz:0.5.2"
 #import "constants.typ"
-#import "notation.typ"
 #import "types.typ"
+#import "timing.typ"
+#import "layout.typ" as engrave
+#import "layout.typ": label
+#import "pitch.typ"
+#import "notation.typ" as marks
+#import "standard.typ"
+#import "rhythm.typ"
 
-/// Render a complete guitar tablature score.
-///
-/// - `measures` (array): Array of measure dictionaries, each with `beats` key.
-/// - `tuning` (str or array): Tuning name ("standard", "drop-d", etc.) or custom 6-element array.
-/// - `capo` (int): Capo fret position (fret numbers are displayed as-is; capo info shown at start).
-/// - `tempo` (int or none): BPM displayed at the start.
-/// - `time` (tuple): Default time signature as `(numerator, denominator)`.
-/// - `measures-per-line` (int): How many measures per staff line before wrapping.
-/// - `font-size` (length): Fret number font size.
-#let tab-score(
-  measures: (),
-  tuning: "standard",
-  capo: 0,
-  tempo: none,
-  time: (4, 4),
-  measures-per-line: 4,
-  font-size: constants.defaults.fret-font-size,
-) = {
-  let tune = types.normalize-tuning(tuning)
-  let s = constants.defaults
-
-  // Group measures into lines
-  let lines = ()
-  for (i, measure) in measures.enumerate() {
-    let line-idx = int(calc.quo(i, measures-per-line))
-    if line-idx >= lines.len() {
-      lines.push(())
-    }
-    lines.at(line-idx).push(measure)
-  }
-
-  // Global time signature
-  let current-time = time
-
-  cetz.canvas(length: s.canvas-length, {
-    import cetz.draw: *
-
-    set-style(
-      stroke: (cap: "round", join: "round"),
-    )
-
-    let sp = s.string-spacing
-    let bw = s.beat-width
-    let mp = s.measure-padding
-    let bp = s.bar-padding
-    let mmw = s.min-measure-width
-    let ls = 5 * sp + s.line-separation  // total vertical offset per staff line
-
-    // Staff origin: each line starts at y=0 and goes down
-    for (staff-line-i, staff-line) in lines.enumerate() {
-      let base-y = -staff-line-i * ls
-
-      // Draw tuning labels at left edge
-      notation.draw-tuning(tune, base-y, sp)
-
-      // Track running x position on this line
-      // Start after tuning labels
-      let running-x = notation.tuning-label-width + 0.3
-
-      // Tempo + time signature above first line
-      if staff-line-i == 0 {
-        if tempo != none {
-          notation.draw-tempo(tempo, base-y, sp, running-x)
-        }
-        notation.draw-time-signature(current-time, base-y, sp, running-x)
+#let render(row, strings, fs, both, last, info) = {
+  import cetz.draw as d
+  let bars = row.bars
+  let events = bars.map(m => m.beats).flatten()
+  let sp = calc.max(8, fs*0.92)
+  let bottom = -5*sp
+  let (lower, upper) = if both { rhythm.bounds(bars) } else { (0, 0) }
+  let techniques = 0
+  for e in events {
+    for n in e.notes {
+      if n.tech.at("bend", default: false) != false {
+        techniques = calc.max(techniques, if n.tech.at("vibrato", default: false) { 28 } else { 21 })
       }
-
-      for (m-i, measure) in staff-line.enumerate() {
-        let beats = measure.beats
-        let num-beats = beats.len()
-        let mw = calc.max(num-beats * bw + 2 * mp, mmw)
-
-        // Left bar line for first measure on line, or standard bar line
-        if m-i == 0 {
-          notation.draw-bar-line(running-x, base-y, sp, "start")
-        }
-
-        let content-start = running-x + mp
-        let beat-x = content-start
-
-        // Draw the 6 string lines spanning this measure
-        for string-i in range(6) {
-          let y = base-y - string-i * sp
-          line(
-            (content-start, y),
-            (content-start + num-beats * bw, y),
-            stroke: s.string-stroke,
-          )
-        }
-
-        // Draw notes for each beat
-        for beat in beats {
-          // Check for time signature change
-          if "time" in measure {
-            current-time = measure.time
-            notation.draw-time-signature(current-time, base-y, sp, beat-x - 0.1)
-          }
-
-          let center-x = beat-x + bw * 0.5
-          for note in beat.notes {
-            let y = base-y - (note.string - 1) * sp
-            content(
-              (center-x, y),
-              text(size: font-size, str(note.fret)),
-              anchor: "center",
-              frame: "rect",
-              fill: white,
-              padding: 0.08,
-            )
-          }
-
-          // Check for techniques on this beat
-          let techniques = beat.at("techniques", default: ())
-          if type(techniques) == dictionary {
-            let ref-note = beat.notes.first()
-            if "hammer-on" in techniques {
-              notation.draw-hammer-on(beat-x, beat-x + bw, base-y, sp, ref-note)
-            }
-            if "pull-off" in techniques {
-              notation.draw-pull-off(beat-x, beat-x + bw, base-y, sp, ref-note)
-            }
-            if "slide-up" in techniques {
-              notation.draw-slide-up(beat-x, beat-x + bw, base-y, sp, ref-note)
-            }
-            if "slide-down" in techniques {
-              notation.draw-slide-down(beat-x, beat-x + bw, base-y, sp, ref-note)
-            }
-            if "bend" in techniques {
-              notation.draw-bend(center-x, base-y, sp, ref-note, techniques.bend)
-            }
-            if "vibrato" in techniques {
-              notation.draw-vibrato(beat-x, beat-x + bw, base-y, sp, ref-note)
-            }
-          }
-
-          beat-x += bw
-        }
-
-        // Right bar line
-        let right-x = content-start + num-beats * bw + mp
-        let bar-type = "single"
-        if "double-bar" in measure and measure.double-bar {
-          bar-type = "double"
-        }
-        if "repeat-end" in measure {
-          bar-type = "repeat-end"
-        }
-        notation.draw-bar-line(right-x, base-y, sp, bar-type)
-
-        // Check for repeat-start on next measure
-        if m-i + 1 < staff-line.len() {
-          if "repeat-start" in staff-line.at(m-i + 1) and staff-line.at(m-i + 1).at("repeat-start") {
-            notation.draw-bar-line(right-x, base-y, sp, "repeat-start")
-          }
-        }
-
-        // Section marker
-        if "marker" in measure {
-          notation.draw-marker(measure.marker, content-start, base-y, sp)
-        }
-
-        running-x = right-x + bp
+      if n.local != () or n.tech.at("vibrato", default: false) or e.outgoing != () {
+        techniques = calc.max(techniques, 13)
+      }
+    }
+  }
+  let base = if both { calc.max(26, 12 - lower + techniques) } else { none }
+  let top = if both { base + 24 } else { 0 }
+  let header = if both { base + upper + 9 } else { techniques + 10 }
+  let left = bars.first()
+  let y = header
+  let has-tuplets = events.any(e => "tuplet" in e)
+  let chords = events.any(e => "chord" in e)
+  let endings = bars.any(m => "ending" in m)
+  cetz.canvas(length: 1pt, {
+    d.hide(d.line((0, 0), (row.width, 0)), bounds: true)
+    d.set-style(stroke: (cap: "round", join: "round"))
+    for (i, s) in strings.rev().enumerate() {
+      d.content((row.prefix - 3, -sp*i), label(s.label, size: 7), anchor: "east")
+    }
+    if both {
+      standard.clef(row.prefix - 11, base)
+      for i in range(5) {
+        d.line((row.prefix - 22, base + 6*i), (row.width, base + 6*i), stroke: marks.rule)
+      }
+    }
+    marks.boundary(left.x, bottom, top, both, sp, start: left.left-repeat)
+    for (i, m) in bars.enumerate() {
+      if m.change {
+        let x = m.x + m.repeat-inset + m.signature/2
+        marks.signature(x, bottom/2, m.time, 6)
+        if both { marks.signature(x, base + 12, m.time, 6) }
+      }
+      marks.strings(m, sp, fs)
+      if both { for e in m.beats { standard.notes(e, base) } }
+      rhythm.draw(m.beats, if both { base } else { bottom }, both)
+      let start = i + 1 < bars.len() and bars.at(i+1).left-repeat
+      marks.boundary(m.end, bottom, top, both, sp, start: start, end: m.right-repeat,
+        double: m.at("double-bar", default: false), final: last and i + 1 == bars.len())
+    }
+    for e in events {
+      for n in e.notes { marks.articulation(e, n, -(n.string - 1)*sp, 0) }
+    }
+    marks.links(bars, sp, base)
+    if has-tuplets {
+      for m in bars { rhythm.tuplets(m.beats, y) }
+      y += 11
+    }
+    if chords {
+      for e in events {
+        if "chord" in e { d.content((e.x, y), label(e.chord, bold: true, size: 10)) }
+      }
+      y += 13
+    }
+    if endings { marks.endings(bars, y + 6); y += 15 }
+    for m in bars {
+      if "marker" in m {
+        d.content((m.x, y), box(inset: (x: 4pt, y: 2pt), stroke: 0.6pt + rhythm.ink,
+          label(m.marker, size: 9, bold: true)), anchor: "west")
+      }
+    }
+    if info != "" {
+      if bars.any(m => "marker" in m) { y += 16 }
+      d.content((left.x, y), label(info, size: 9, italic: true), anchor: "west")
+    }
+    let below = bottom - if both { 12 } else { 34 }
+    if events.any(e => "dynamic" in e) {
+      for e in events {
+        if "dynamic" in e { d.content((e.x, below), label(e.dynamic, size: 10, bold: true, italic: true)) }
+      }
+      below -= 11
+    }
+    for (key, name) in (palm-mute: "P.M.", let-ring: "let ring") {
+      if events.any(e => marks.active(e, key)) {
+        marks.ranges(events, below, key, name)
+        below -= 10
       }
     }
   })
 }
 
-/// Simple single-line tab for quick usage.
-/// `notes` is an array of beats, same format as a measure's beats.
-#let tab-line(
-  notes: (),
-  tuning: "standard",
-  capo: 0,
-  tempo: none,
-  time: (4, 4),
-  font-size: constants.defaults.fret-font-size,
-) = {
-  tab-score(
-    measures: ((beats: notes, time: time),),
-    tuning: tuning,
-    capo: capo,
-    tempo: tempo,
-    time: time,
-    measures-per-line: 1,
-    font-size: font-size,
-  )
+#let score(measures, tuning, capo, tempo, time, per-line, font-size, mode, strict, compact) = {
+  assert(mode in ("tab", "both"), message: "mode must be tab or both")
+  assert(type(capo) == int and capo >= 0, message: "capo must be a non-negative integer")
+  assert(type(per-line) == int and per-line >= 1, message: "measures-per-line must be positive")
+  assert(type(strict) == bool, message: "strict must be boolean")
+  let both = mode == "both"
+  let strings = pitch.tuning-info(tuning, types.normalize-tuning(tuning), both)
+  let timeline = timing.timeline(measures, time: time, strict: strict)
+  if timeline == () { return [] }
+  let meta = ()
+  if tempo != none { meta.push(str(tempo) + " BPM") }
+  if capo != 0 { meta.push("Capo " + str(capo)) }
+  layout(size => {
+    let fs = font-size.to-absolute() / 1pt
+    assert(fs > 0, message: "font-size must be positive")
+    let bars = engrave.prepare(timeline, strings, capo, both, fs)
+    let prefix = calc.max(engrave.tuning-width(strings), if both { 23 } else { 0 })
+    let info = meta.join("   ·   ")
+    let info-width = if info == "" { 0 } else { engrave.width(label(info, size: 9, italic: true)) }
+    let rows = engrave.systems(bars, prefix, size.width / 1pt, per-line, compact: compact, info-width: info-width)
+    for (i, row) in rows.enumerate() {
+      block(breakable: false, above: if i == 0 { 8pt } else { 22pt }, below: 8pt,
+        render(row, strings, fs, both, i + 1 == rows.len(), if i == 0 { info } else { "" }))
+    }
+  })
+}
+
+#let tab-score(measures: (), tuning: "standard", capo: 0, tempo: none, time: (4, 4),
+  measures-per-line: 4, font-size: constants.defaults.fret-font-size, mode: "tab", strict: false) = {
+  score(measures, tuning, capo, tempo, time, measures-per-line, font-size, mode, strict, false)
+}
+
+#let tab-line(notes: (), tuning: "standard", capo: 0, tempo: none, time: (4, 4),
+  font-size: constants.defaults.fret-font-size, mode: "tab", strict: false, partial: false) = {
+  score(((beats: notes, partial: partial),), tuning, capo, tempo, time, 1, font-size, mode, strict, true)
 }

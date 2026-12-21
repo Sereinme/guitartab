@@ -1,0 +1,86 @@
+"""Compile regression fixtures, verify diagnostics, then exercise the ZIP in isolation."""
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+TYPST = ["typst", "compile", "--ignore-system-fonts"]
+PREFIX = '#import "lib.typ": *\n#let n = (string: 1, fret: 5)\n#let b = (notes: (n,))\n'
+# Each diagnostic is specific to the intended failure, including its data path.
+BAD = [
+    ('#validate-note(42)', 'expected note dictionary'),
+    ('#tab-line(notes: ((notes: ((string: 7, fret: 0),)),))', 'measure 1, beat 1, note 1: string must be 1-6'),
+    ('#tab-line(notes: ((notes: (n,n)),))', 'measure 1, beat 1, note 2: duplicate string'),
+    ('#validate-note((string: 2, fret: -2))', 'invalid fret'),
+    ('#tab-line(notes: (b + (duration: "3"),))', 'measure 1, beat 1: invalid duration'),
+    ('#tab-line(notes: (b + (dots: 3),))', 'dots must be'),
+    ('#tab-score(time: (4,3))', 'time must be'),
+    ('#tab-score(measures-per-line: 0)', 'measures-per-line must be positive'),
+    ('#tab-line(capo: -1)', 'capo must be'),
+    ('#tab-line(mode: "staff")', 'mode must be'),
+    ('#tab-line(notes: (b,), strict: true)', 'measure 1: duration 96 ticks, expected 384'),
+    ('#tab-line(notes: (b,)*5, strict:true, partial:true)', 'duration 480 ticks, expected 384'),
+    ('#tab-line(notes: (b + (tuplet:(3,2)),b))', 'invalid tuplet group'),
+    ('#tab-line(notes: (b + (tuplet:(3,2)), b + (tuplet:(3,2)),b,b))', 'beat 2: invalid tuplet group'),
+    ('#tab-line(notes: (b + (tuplet:(3,2)),b,b + (dots:1)))', 'unequal tuplet durations'),
+    ('#tab-line(notes: ((notes:(n + (tie:true),)),(notes:())))', 'invalid tie target'),
+    ('#tab-line(notes: ((notes:(n + (techniques:(slide-up:true),),)),))', 'invalid slide-up target'),
+    ('#tab-line(mode:"both",tuning:tunings.standard)', 'tuning string 6 needs an octave'),
+    ('#tab-line(tuning:"typo")', 'unknown tuning'),
+    ('#block(width:12pt,tab-line(notes:(b,)))', 'measure 1: minimum width'),
+]
+
+
+def compile_score(directory, source, target, *options, expected=None):
+    command = TYPST + list(options) + ["-", str(target)]
+    result = subprocess.run(command, cwd=directory, text=True, input=source,
+                            capture_output=True, timeout=60)
+    if expected is None:
+        if result.returncode or result.stderr:
+            raise RuntimeError(f"{target.name}: {result.stderr}")
+    elif result.returncode == 0 or expected not in result.stderr:
+        raise RuntimeError(f"Expected {expected!r} for {source}\n{result.stderr}")
+
+
+def run(temp):
+    subprocess.run(["typst", "--version"], check=True)
+    fixtures = [ROOT / "demo.typ", ROOT / "tests/core.typ", ROOT / "tests/edge.typ"]
+    fixtures += sorted((ROOT / "examples").glob("*.typ"))
+    fixtures += sorted((ROOT / "tests/legacy").glob("*.typ"))
+    for i, path in enumerate(fixtures):
+        command = TYPST + ["--root", str(ROOT), str(path), str(temp / f"case-{i}-{{p}}.svg")]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=60, cwd=ROOT)
+        if result.returncode or result.stderr:
+            raise RuntimeError(f"{path}: {result.stderr}")
+        print("OK", path.relative_to(ROOT))
+    if len(list(temp.glob("case-0-*.svg"))) != 2:
+        raise RuntimeError("Expected a two-page song with embedded fonts")
+    for source, diagnostic in BAD:
+        compile_score(ROOT, PREFIX + source, temp / "negative.pdf", expected=diagnostic)
+    print(f"OK {len(BAD)} diagnostic cases")
+    # Use a fresh package root. Neither a previous installation nor a checkout
+    # relative import can make a missing file in the distribution pass.
+    subprocess.run([sys.executable, ROOT / "scripts/package.py", temp], check=True, capture_output=True)
+    with ZipFile(next(temp.glob("guitartab-*.zip"))) as package:
+        package.extractall(temp / "packages/local")
+    installed = next((temp / "packages/local/guitartab").iterdir())
+    snippets = re.findall(r"```typst\n(.*?)```", (installed / "README.md").read_text(), re.S)
+    if not snippets:
+        raise RuntimeError("No README examples")
+    for i, snippet in enumerate(snippets):
+        compile_score(temp, snippet, temp / f"readme-{i}.pdf", "--package-path", "packages")
+    print(f"OK {len(snippets)} installed README examples")
+    demo = (installed / "demo.typ").read_text().replace('"lib.typ"', f'"@local/guitartab:{installed.name}"')
+    compile_score(temp, demo, temp / "installed-{p}.svg", "--package-path", "packages")
+    for page in (1, 2):
+        if (temp / f"installed-{page}.svg").read_bytes() != (temp / f"case-0-{page}.svg").read_bytes():
+            raise RuntimeError(f"Package and checkout differ on page {page}")
+    print("OK identical installed and checkout renders")
+
+
+if __name__ == "__main__":
+    with TemporaryDirectory() as temp:
+        run(Path(temp))

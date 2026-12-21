@@ -1,184 +1,188 @@
-// guitartab/src/notation.typ — notation elements: bar lines, time sig, tempo, techniques
+#import "@preview/cetz:0.5.2": draw as d
+#import "layout.typ": label, number
+#import "rhythm.typ": fine, dot, ink
 
-#import "constants.typ"
-#import "@preview/cetz:0.5.2" as cetz
+#let rule = 0.38pt + rgb("#61616a")
+#let bar-stroke = 0.6pt + ink
 
-/// Width reserved for tuning labels on the left of each staff line.
-#let tuning-label-width = 0.6
-
-/// Draw tuning labels on the left side of a staff line.
-/// `tuning`: 6-element array of note names (6th to 1st string).
-/// `base-y`: Y coordinate of the 1st string (top).
-/// `sp`: string spacing.
-#let draw-tuning(tuning, base-y, sp) = {
-  for str in range(6) {
-    let y = base-y - str * sp
-    cetz.draw.content(
-      (-0.1, y),
-      text(size: 8pt, fill: luma(130))[
-        #tuning.at(5 - str)
-      ],
-      anchor: "east",
-    )
+#let boundary(x, bottom, top, both, sp, start: false, end: false, double: false, final: false) = {
+  let heavy = start or end or final
+  d.line((x, bottom), (x, top), stroke: if heavy { 1.8pt + ink } else { bar-stroke })
+  if double and not heavy or (final and not start and not end) {
+    d.line((x - 3, bottom), (x - 3, top), stroke: bar-stroke)
   }
-}
-
-/// Draw tempo marking above the first measure.
-#let draw-tempo(tempo, base-y, sp, x) = {
-  let y = base-y + 1.0
-  cetz.draw.content(
-    (x, y),
-    text(size: 9pt, style: "italic")[
-      \u{2669} \= #tempo
-    ],
-    anchor: "west",
-  )
-}
-
-/// Draw time signature above the staff.
-#let draw-time-signature(time, base-y, sp, x) = {
-  let y = base-y + 0.4
-  let (num, den) = time
-  cetz.draw.content(
-    (x, y),
-    text(size: 12pt, weight: "bold")[
-      #num
-      #den
-    ],
-    anchor: "center",
-  )
-}
-
-/// Draw a bar line at x position.
-/// `type`: "start", "single", "double", "repeat-end", "repeat-start"
-#let draw-bar-line(x, base-y, sp, type) = {
-  let top-y = base-y
-  let bottom-y = base-y - 5 * sp
-
-  if type == "start" {
-    // Thick line at the very beginning
-    cetz.draw.line((x, bottom-y), (x, top-y), stroke: constants.defaults.bar-stroke)
-  } else if type == "single" {
-    cetz.draw.line((x, bottom-y), (x, top-y), stroke: constants.defaults.thin-bar-stroke)
-  } else if type == "double" {
-    cetz.draw.line((x, bottom-y), (x, top-y), stroke: constants.defaults.thin-bar-stroke)
-    cetz.draw.line((x + 0.12, bottom-y), (x + 0.12, top-y), stroke: constants.defaults.bar-stroke)
-  } else if type == "repeat-end" {
-    // Thick + thin line + two dots
-    cetz.draw.line((x - 0.12, bottom-y), (x - 0.12, top-y), stroke: constants.defaults.thin-bar-stroke)
-    cetz.draw.line((x, bottom-y), (x, top-y), stroke: constants.defaults.bar-stroke)
-    // Two dots (repeat sign)
-    let dot-radius = 0.07
-    let dot-x = x + 0.15
-    for d in (2, 5) {
-      let dots-y = base-y - (d - 1) * sp
-      cetz.draw.circle((dot-x, dots-y), radius: dot-radius, fill: black)
+  for dir in (-1, 1) {
+    if (dir == -1 and end) or (dir == 1 and start) {
+      let u = x + 3.2*dir
+      d.line((u, bottom), (u, top), stroke: bar-stroke)
+      for i in (-1, 1) {
+        dot(x + 6*dir, bottom + (2.5+i)*sp, r: 1.15)
+        if both { dot(x + 6*dir, top - 12 + i*3, r: 1.1) }
+      }
     }
-  } else if type == "repeat-start" {
-    // Two dots + thick + thin line
-    let dot-radius = 0.07
-    let dot-x = x - 0.15
-    for d in (2, 5) {
-      let dots-y = base-y - (d - 1) * sp
-      cetz.draw.circle((dot-x, dots-y), radius: dot-radius, fill: black)
+  }
+}
+
+#let signature(x, y, time, gap) = {
+  for (i, v) in time.enumerate() {
+    d.content((x, y + (1 - 2*i)*gap), label(str(v), size: 13, bold: true))
+  }
+}
+
+// Leave actual gaps instead of covering the strings with a background colour.
+#let strings(m, sp, fs) = {
+  for s in range(1, 7) {
+    let y = -(s - 1)*sp
+    let start = m.x
+    if m.change and s not in (1, 6) {
+      if m.repeat-inset > 0 {
+        d.line((m.x, y), (m.x + m.repeat-inset, y), stroke: rule)
+      }
+      start += m.repeat-inset + m.signature
     }
-    cetz.draw.line((x, bottom-y), (x, top-y), stroke: constants.defaults.bar-stroke)
-    cetz.draw.line((x + 0.12, bottom-y), (x + 0.12, top-y), stroke: constants.defaults.thin-bar-stroke)
+    for e in m.beats {
+      if "grace" in e and e.grace.string == s {
+        let gx = e.x - e.grace-gap
+        let half = e.grace-half
+        if gx - half > start { d.line((start, y), (gx - half, y), stroke: rule) }
+        d.content((gx, y), number(e.grace.fret, 7))
+        start = gx + half
+      }
+      let n = e.notes.find(n => n.string == s)
+      if n != none {
+        if e.x - n.half > start { d.line((start, y), (e.x - n.half, y), stroke: rule) }
+        d.content((e.x, y), number(n.fret, fs))
+        start = e.x + n.half
+      }
+    }
+    d.line((start, y), (m.end, y), stroke: rule)
   }
 }
 
-/// Draw a section marker above the staff.
-#let draw-marker(name, x, base-y, sp) = {
-  let y = base-y + 0.9
-  cetz.draw.content(
-    (x, y),
-    text(size: 8pt, weight: "bold", fill: luma(80))[
-      #name
-    ],
-    anchor: "west",
-  )
+#let slur(a, b, y, dir: 1, split: 0) = {
+  let h = dir*calc.min(4.2, calc.max(2.5, (b - a)*0.23))
+  let left = if split == -1 { y + h } else { y }
+  let right = if split == 1 { y + h } else { y }
+  d.bezier((a, left), (b, right), (a + (b - a)*0.22, y + h), (b - (b - a)*0.22, y + h), stroke: fine)
 }
 
-// ── Techniques ──
-
-/// Draw hammer-on arc between two note positions, curving above the staff.
-#let draw-hammer-on(x1, x2, base-y, sp, note) = {
-  let y = base-y - (note.string - 1) * sp
-  let mid-x = (x1 + x2) * 0.5
-  let r = (x2 - x1) * 0.5
-  let slur-y = y + sp * 0.2  // arc base slightly above string
-  cetz.draw.arc(
-    (x2, slur-y),
-    start: 0deg, stop: 180deg,
-    radius: r,
-    stroke: 0.3pt + black,
-  )
-  cetz.draw.content(
-    (mid-x, slur-y + r + 0.12),
-    text(size: 6pt)[H],
-    anchor: "south",
-  )
-}
-
-/// Draw pull-off arc between two note positions, curving above the staff.
-#let draw-pull-off(x1, x2, base-y, sp, note) = {
-  let y = base-y - (note.string - 1) * sp
-  let mid-x = (x1 + x2) * 0.5
-  let r = (x2 - x1) * 0.5
-  let slur-y = y + sp * 0.2
-  cetz.draw.arc(
-    (x2, slur-y),
-    start: 0deg, stop: 180deg,
-    radius: r,
-    stroke: 0.3pt + black,
-  )
-  cetz.draw.content(
-    (mid-x, slur-y + r + 0.12),
-    text(size: 6pt)[P],
-    anchor: "south",
-  )
-}
-
-/// Draw slide-up line between two beat positions.
-#let draw-slide-up(x1, x2, base-y, sp, note) = {
-  let y = base-y - (note.string - 1) * sp
-  cetz.draw.line((x1 + 0.2, y - 0.1), (x2 - 0.2, y + 0.1), stroke: 0.4pt + black)
-}
-
-/// Draw slide-down line between two beat positions.
-#let draw-slide-down(x1, x2, base-y, sp, note) = {
-  let y = base-y - (note.string - 1) * sp
-  cetz.draw.line((x1 + 0.2, y + 0.1), (x2 - 0.2, y - 0.1), stroke: 0.4pt + black)
-}
-
-/// Draw a bend curve above the note with label.
-#let draw-bend(x, base-y, sp, note, bend-type) = {
-  let y = base-y - (note.string - 1) * sp
-  // Arrow/curve above the note, pointing up-right
-  cetz.draw.arc((x, y + 0.15), start: 200deg, stop: 250deg,
-    radius: 0.35,
-    stroke: 0.4pt + black,
-    mark: (end: ">", fill: black, scale: 0.6),
-  )
-  // Label to the right of the bend
-  let label = if bend-type == "full" { "full" } else if bend-type == "1/2" { "1/2" } else { bend-type }
-  cetz.draw.content(
-    (x + 0.45, y + sp * 0.55),
-    text(size: 6pt)[#label],
-    anchor: "west",
-  )
-}
-
-/// Draw vibrato wavy line above a note.
-#let draw-vibrato(x1, x2, base-y, sp, note) = {
-  let y = base-y - (note.string - 1) * sp - 0.2
-  let w = x2 - x1
-  let n = 4  // number of waves
-  let pts = ()
-  for i in range(n + 1) {
-    let px = x1 + (i / n) * w
-    let py = y + if calc.rem(i, 2) == 0 { 0.08 } else { -0.08 }
-    pts.push((px, py))
+#let articulation(e, n, y, top) = {
+  let x = e.x
+  let t = n.tech
+  let bend = t.at("bend", default: false)
+  if bend != false {
+    let end = x + 10
+    d.bezier((x + n.half, y + 1), (end, top + 9), (end, y + 3), stroke: fine)
+    d.line((end - 1.8, top + 7), (end, top + 12), (end + 1.8, top + 7), close: true, fill: ink, stroke: none)
+    d.content((end, top + 16), label(str(bend), size: 7, italic: true))
   }
-  cetz.draw.line(..pts, stroke: 0.3pt + black)
+  if t.at("vibrato", default: false) {
+    let yy = top + if bend == false { 8 } else { 24 }
+    for i in range(6) {
+      let u = x - 2 + i*2.2
+      d.bezier((u, yy), (u + 2.2, yy), (u + 1.1, yy + if calc.even(i) { 2 } else { -2 }), stroke: 0.95pt + ink)
+    }
+  }
+  for key in n.local {
+    if key in ("hammer-on", "pull-off") {
+      slur(x - 3, x + 4, y + 3)
+      d.content((x, top + 9), label(if key == "hammer-on" { "H" } else { "P" }, size: 7, italic: true))
+    } else {
+      let dy = if key == "slide-up" { 1.7 } else { -1.7 }
+      d.line((x + n.half, y - dy), (x + n.half + 4, y + dy), stroke: fine)
+    }
+  }
+}
+
+// Only neighbors within the current system are connected. Continuations end
+// at the margins of the music, clear of clefs, signatures and repeat dots.
+#let draw-links(events, left, right, sp, standard-base) = {
+  for (i, e) in events.enumerate() {
+    let next = events.at(i + 1, default: none)
+    let pending = e.outgoing.map(l => l + (split: if next == none { 1 } else { 0 }))
+    if i == 0 { pending += e.incoming.map(l => l + (split: -1)) }
+    for link in pending {
+      let s = link.string
+      let n = e.notes.find(n => n.string == s)
+      let y = -(s - 1)*sp
+      let a = if link.split == -1 { left } else { e.x + n.half }
+      let b = if link.split == 1 { right } else if link.split == -1 { e.x - n.half }
+        else { next.x - next.notes.find(n => n.string == s).half }
+      if link.kind.starts-with("slide") {
+        let dy = if link.kind == "slide-up" { 2 } else { -2 }
+        d.line((a, y - dy), (b, y + dy), stroke: fine)
+      } else {
+        let tie = link.kind == "tie"
+        if tie and standard-base != none {
+          let head = e.heads.find(h => s in h.strings)
+          if head != none {
+            let dir = if head.step < 4 { -1 } else { 1 }
+            let from = if link.split == -1 { a } else { e.x + head.shift + 3 }
+            let to = if link.split == 1 { b } else if link.split == -1 { e.x + head.shift - 3 }
+              else { next.x + next.heads.find(h => s in h.strings).shift - 3 }
+            slur(from, to, standard-base + 3*head.step + 2*dir, dir: dir, split: link.split)
+          }
+        } else {
+          let level = if tie { y - 2.4 } else { y + 2.4 }
+          slur(a, b, level, dir: if tie { -1 } else { 1 }, split: link.split)
+          if not tie and link.split != -1 {
+            d.content(((a+b)/2, 9), label(if link.kind == "hammer-on" { "H" } else { "P" }, size: 7, italic: true))
+          }
+        }
+      }
+    }
+  }
+}
+
+#let links(bars, sp, standard-base) = {
+  // A meter change or repeat between two notes needs the same clearance as
+  // a system break. Keep ordinary bar lines inside the connecting curve.
+  let section = ()
+  let left = 0
+  for (i, m) in bars.enumerate() {
+    if section == () { left = m.x + m.repeat-inset + m.signature + 1 }
+    section += m.beats
+    let next = bars.at(i + 1, default: none)
+    if next == none or m.right-repeat or next.left-repeat or next.change {
+      let right = m.end - if m.right-repeat { 8 } else { 3 }
+      draw-links(section, left, right, sp, standard-base)
+      section = ()
+    }
+  }
+}
+
+#let active(e, key) = e.notes.any(n => n.tech.at(key, default: false))
+
+#let ranges(events, y, key, name) = {
+  let start = none
+  for (i, e) in events.enumerate() {
+    if active(e, key) {
+      if start == none { start = e.x - 3 }
+      if i + 1 == events.len() or not active(events.at(i+1), key) {
+        let end = e.x + e.span - 2
+        d.content((start, y), label(name, size: 7, italic: true), anchor: "west")
+        let after = start + if key == "palm-mute" { 15 } else { 22 }
+        if end > after {
+          d.line((after, y), (end, y), stroke: (paint: ink, thickness: 0.5pt, dash: "dashed"))
+          d.line((end, y), (end, y - 3), stroke: fine)
+        }
+        start = none
+      }
+    }
+  }
+}
+
+#let endings(bars, y) = {
+  for (i, m) in bars.enumerate() {
+    if "ending" not in m { continue }
+    let name = str(m.ending)
+    let first = i == 0 or bars.at(i - 1).at("ending", default: none) != m.ending
+    let last = i + 1 == bars.len() or bars.at(i + 1).at("ending", default: none) != m.ending
+    if first {
+      d.line((m.x, y - 10), (m.x, y), stroke: fine)
+      d.content((m.x + 3, y - 5), label(name + ".", size: 8, bold: true), anchor: "west")
+    }
+    d.line((m.x, y), (m.end, y), stroke: fine)
+    if last and m.right-repeat { d.line((m.end, y), (m.end, y - 10), stroke: fine) }
+  }
 }

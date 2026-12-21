@@ -16,6 +16,9 @@
   base-fret: 1,
   size: 6em,
 ) = {
+  assert(fingers == () or fingers.len() == 6, message: "fingers must have six entries")
+  assert(type(frets) == int and frets > 0 and type(base-fret) == int and base-fret > 0,
+    message: "frets and base-fret must be positive integers")
   cetz.canvas(length: size / 7, {
     import cetz.draw: *
 
@@ -46,14 +49,13 @@
     // Place markers
     for (i, f) in fingers.enumerate() {
       let x = i * cell
-      let s = strings - 1 - i  // reverse: 6th string = leftmost
 
       if f == "x" {
         // Muted string marker
         content(
           (x, 0.6),
           text(size: 7pt)[×],
-          anchor: "south",
+          anchor: "center",
         )
       } else if f == 0 {
         // Open string marker
@@ -83,7 +85,7 @@
     // Chord name
     if name != "" {
       content(
-        ((strings - 1) * cell * 0.5, 1.0),
+        ((strings - 1) * cell * 0.5, 1.3),
         text(size: 10pt, weight: "bold")[#name],
         anchor: "south",
       )
