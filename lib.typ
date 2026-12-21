@@ -1,8 +1,8 @@
-// guitartab — Guitar tablature typesetting for Typst
+// fretloom — Guitar tablature typesetting for Typst
 // (c) 2026 Sereinme. MIT License.
 //
 // Usage:
-//   #import "@local/guitartab:0.3.0": *
+//   #import "@local/fretloom:0.3.0": *
 //   #tab-score(measures: (...), tuning: "standard")
 
 #import "src/constants.typ"

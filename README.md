@@ -1,12 +1,12 @@
-# guitartab
+# fretloom
 
 Typeset six-string guitar music in [Typst](https://typst.app/). Write a phrase once and print tablature alone or add a synchronized treble staff. The same input works for short exercises and multi-page scores.
 
-[Articulation studies · TAB](https://github.com/Sereinme/guitartab/releases/download/v0.3.0/Articulation-Studies.pdf) · [Study source](examples/articulations.typ) · [Low Water · linked staves](https://github.com/Sereinme/guitartab/releases/download/v0.3.0/Low-Water.pdf) · [Score source](examples/low-water.typ)
+[Articulation studies · TAB](https://github.com/Sereinme/fretloom/releases/download/v0.3.0/Articulation-Studies.pdf) · [Study source](examples/articulations.typ) · [Low Water · linked staves](https://github.com/Sereinme/fretloom/releases/download/v0.3.0/Low-Water.pdf) · [Score source](examples/low-water.typ)
 
-## Install 0.3.0
+## Local installation
 
-Use Typst 0.15.1 or newer. Download the [local package ZIP](https://github.com/Sereinme/guitartab/releases/download/v0.3.0/guitartab-0.3.0.zip) and extract it into the `local` directory under your [Typst package path](https://github.com/typst/packages#local-packages). The archive includes the `guitartab/0.3.0/` directories.
+Use Typst 0.15.0 or newer. Download the [local package ZIP](https://github.com/Sereinme/fretloom/releases/download/v0.3.0/fretloom-0.3.0.zip) and extract it into the `local` directory under your [Typst package path](https://github.com/typst/packages#local-packages). The archive includes the `fretloom/0.3.0/` directories.
 
 | Platform | Extract into |
 | --- | --- |
@@ -14,14 +14,14 @@ Use Typst 0.15.1 or newer. Download the [local package ZIP](https://github.com/S
 | Linux | `$XDG_DATA_HOME/typst/packages/local/` or `~/.local/share/typst/packages/local/` |
 | Windows | `%APPDATA%\typst\packages\local\` |
 
-You should now have `local/guitartab/0.3.0/typst.toml`. Typst downloads CeTZ 0.5.2 and its dependencies on first use. No separate music font is needed. In a checkout you can instead import `"lib.typ"` directly from a file at the root.
+You should now have `local/fretloom/0.3.0/typst.toml`. Typst downloads CeTZ 0.5.2 and its dependencies on first use. No separate music font is needed. In a checkout you can instead import `"lib.typ"` directly from a file at the root.
 
 ## A first phrase
 
 Each event occupies one place in time. Notes in the same event sound together. Strings run from 1 (highest) to 6 (lowest). Fret 0 means the open string, relative to the capo.
 
 ```typst
-#import "@local/guitartab:0.3.0": *
+#import "@local/fretloom:0.3.0": *
 
 #let phrase = (
   (notes: ((string: 5, fret: 0), (string: 4, fret: 2))),
@@ -37,7 +37,7 @@ Each event occupies one place in time. Notes in the same event sound together. S
 ## Rhythm and articulation
 
 ```typst
-#import "@local/guitartab:0.3.0": *
+#import "@local/fretloom:0.3.0": *
 
 #let eighth(f) = (notes: ((string: 3, fret: f),), duration: "8")
 #tab-score(strict: true, measures-per-line: 1, measures: (
@@ -92,7 +92,7 @@ Each event occupies one place in time. Notes in the same event sound together. S
 The presets are `standard`, `drop-d`, `eb`, `open-g`, `open-d` and `dadgad`. A custom tuning is a six-item array from low to high. For linked staves, include the octave on each note. The written pitch is one octave above the sounding pitch, including the capo. In the absence of key signatures, open strings retain their spelling and other chromatic notes use sharps. Accidentals reset at each bar.
 
 ```typst
-#import "@local/guitartab:0.3.0": *
+#import "@local/fretloom:0.3.0": *
 
 #song([Open strings], music: [A. Player], tempo: 80,
   mode: "both", tuning: ("D2", "A2", "D3", "G3", "B3", "E4"),
@@ -106,9 +106,16 @@ The presets are `standard`, `drop-d`, `eb`, `open-g`, `open-d` and `dadgad`. A c
 
 The Typst package supports one rhythmic voice and simultaneous chords. It does not derive chord names or play audio. The source repository includes a separate Python converter for selected GP5 files.
 
+### Helpers
+
+- `validate-note(note)`, `validate-beat(beat)` and `validate-measure(measure)` return normalized dictionaries. Each accepts an optional `at` label for diagnostics.
+- `duration-to-beats("8")` returns `0.5` quarter-note beats before dots and tuplets.
+- `tunings` maps preset names to six open strings. `get-tuning(name)` looks up a preset, falls back to standard tuning for an unknown name and passes an array through unchanged.
+- `defaults` and `palette` expose layout values and colors for custom drawings.
+
 ### Upgrading from 0.2.0
 
-Change the import to `@local/guitartab:0.3.0`. Existing score functions now use
+Change the import to `@local/fretloom:0.3.0`. Existing score functions now use
 vector fret figures. Their measured widths can change line breaks. Check the
 direction of each note-level slide, hammer-on and pull-off against its target.
 For the new full-page layout, pass the score dictionary to `gp-book`.
@@ -117,7 +124,7 @@ For the new full-page layout, pass the score dictionary to `gp-book`.
 
 Existing beat-level techniques remain local marks on the first note. To specify an actual connection, move the technique to the starting note. For example, replace `(notes: (n,), techniques: (slide-up: true))` with `(notes: (n + (techniques: (slide-up: true),),))` and follow it with the destination on the same string. Note-level settings take precedence.
 
-Missing durations still default to quarters and incomplete measures remain valid by default. Invalid strings, duplicate strings, unknown tunings and malformed durations now raise diagnostics. The validators `validate-note`, `validate-beat`, `validate-measure` return normalized dictionaries. The library also exports `duration-to-beats`, `get-tuning`, `tunings`, `defaults` and `palette`.
+Missing durations still default to quarters and incomplete measures remain valid by default. Invalid strings, duplicate strings, unknown tunings and malformed durations now raise diagnostics.
 
 ## Lead guitar
 
@@ -153,7 +160,7 @@ Set `part` to change the instrument label and `strict: false` to allow
 incomplete bars. See the [18-bar technique study](examples/articulations.typ).
 
 ```typst
-#import "@local/guitartab:0.3.0": gp-book
+#import "@local/fretloom:0.3.0": gp-book
 
 #let pick(f, ..marks) = (notes: ((string: 3, fret: f, techniques: marks.named()),))
 #gp-book((
@@ -192,7 +199,7 @@ whole row fits. Wider markings and dense rhythms keep their minimum gaps.
 
 ### Local GP5 practice part
 
-For a GP5 part, work from the [source checkout](https://github.com/Sereinme/guitartab/tree/v0.3.0).
+For a GP5 part, work from the [source checkout](https://github.com/Sereinme/fretloom/tree/main).
 Run the converter first to create `local-scores/lead.json` for the checkout's
 `demo.typ`. The default is the print edition. Use `--input mode=gp` for compact
 TAB. The installation ZIP contains the original *Low Water* demo and the
@@ -226,6 +233,8 @@ typst compile --root . examples/rhythm.typ rhythm.pdf
 python3 tests/run.py
 python3 scripts/package.py
 ```
+
+To stage a Universe submission, run `python3 scripts/package.py --universe <output-directory>`. This creates `packages/preview/fretloom/0.3.0/` with public imports and the two original studies. Choose a fresh output directory for each build.
 
 The tests use Typst's embedded fonts, check diagnostics and compare the installed ZIP's score with the checkout. When local lead data exists the suite also compiles the full demo. The ZIP builder writes to `output/release/` by default.
 

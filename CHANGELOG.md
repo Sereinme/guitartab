@@ -2,6 +2,8 @@
 
 ## 0.3.0
 
+- Use the name `fretloom` for the repository and Typst package. Reinstall the
+  ZIP and update local imports to `@local/fretloom:0.3.0`. The score API is unchanged.
 - Draw dedicated TAB digits and center dead notes on the strings. Space
   double digits by width and align repeated sixteenth-note runs by beat.
 - Add the `gp-book` print edition with lettered sections, running titles,

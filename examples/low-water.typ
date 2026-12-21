@@ -1,6 +1,6 @@
 // An original study in E minor, for one guitar.
 #import "../lib.typ": *
-#set document(title: "Low Water", author: "guitartab")
+#set document(title: "Low Water", author: "fretloom")
 #set page(paper: "a4", margin: (x: 19mm, y: 18mm), header: context {
   if counter(page).get().first() > 1 {
     text(8pt, tracking: 1pt, smallcaps[Low Water])
@@ -9,7 +9,7 @@
   }
 }, footer: context {
   set text(8pt, fill: rgb("#676775"))
-  [guitartab   /   0.3.0]
+  [fretloom   /   0.3.0]
   h(1fr)
   counter(page).display("1 / 1", both: true)
 })
@@ -60,7 +60,7 @@
   (beats: ((notes: (n(6, 0), n(5, 2), n(4, 2), n(3, 0), n(2, 0), n(1, 0)),
     duration: "1", chord: "Em", dynamic: "pp", techniques: (let-ring: true)),)),
 )
-#song([Low Water], music: [guitartab], tempo: 84, mode: "both", strict: true,
+#song([Low Water], music: [fretloom], tempo: 84, mode: "both", strict: true,
   measures-per-line: 3, measures: theme + variation + coda, chords: (
     (name: "Em", fingers: (0, 2, 2, 0, 0, 0)), (name: "C", fingers: ("x", 3, 2, 0, 1, 0)),
     (name: "Am", fingers: ("x", 0, 2, 2, 1, 0)), (name: "G", fingers: (3, 2, 0, 0, 0, 3)),

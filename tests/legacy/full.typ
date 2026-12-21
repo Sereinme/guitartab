@@ -1,4 +1,4 @@
-// guitartab demo — test all features
+// fretloom demo — test all features
 #import "../../lib.typ": *
 
 // ── Simple melody ──

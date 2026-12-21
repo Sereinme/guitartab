@@ -1,4 +1,4 @@
-"""Import a single-voice GP5 lead track into a local guitartab score.
+"""Import a single-voice GP5 lead track into a local fretloom score.
 
 Run with uv run --with PyGuitarPro==0.11 python scripts/import_lead.py FILE.
 This imports written bars, without unrolling repeats or rendering audio.

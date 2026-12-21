@@ -88,14 +88,14 @@ def run(temp):
     # Use a fresh package root. Neither a previous installation nor a checkout
     # relative import can make a missing file in the distribution pass.
     subprocess.run([sys.executable, ROOT / "scripts/package.py", temp], check=True, capture_output=True)
-    with ZipFile(next(temp.glob("guitartab-*.zip"))) as package:
+    with ZipFile(next(temp.glob("fretloom-*.zip"))) as package:
         if any("local-scores/" in path or path.lower().endswith((".gp5", ".gp", ".json", ".pdf", ".mp3"))
                for path in package.namelist()):
             raise RuntimeError("Private score data in package")
         package.extractall(temp / "packages/local")
-    installed = next((temp / "packages/local/guitartab").iterdir())
+    installed = next((temp / "packages/local/fretloom").iterdir())
     for path in sorted((installed / "examples").glob("*.typ")):
-        source = path.read_text().replace('"../lib.typ"', f'"@local/guitartab:{installed.name}"')
+        source = path.read_text().replace('"../lib.typ"', f'"@local/fretloom:{installed.name}"')
         compile_score(temp, source, temp / f"example-{path.stem}.pdf", "--package-path", "packages")
         if path.name == study.name:
             compile_score(temp, source, temp / "study-{p}.svg", "--package-path", "packages")
@@ -109,12 +109,39 @@ def run(temp):
     for i, snippet in enumerate(snippets):
         compile_score(temp, snippet, temp / f"readme-{i}.pdf", "--package-path", "packages")
     print(f"OK {len(snippets)} installed README examples")
-    demo = (installed / "demo.typ").read_text().replace('"lib.typ"', f'"@local/guitartab:{installed.name}"')
+    demo = (installed / "demo.typ").read_text().replace('"lib.typ"', f'"@local/fretloom:{installed.name}"')
     compile_score(temp, demo, temp / "installed-{p}.svg", "--package-path", "packages")
     for page in (1, 2):
         if (temp / f"installed-{page}.svg").read_bytes() != (temp / f"case-0-{page}.svg").read_bytes():
             raise RuntimeError(f"Package and checkout differ on page {page}")
     print("OK identical installed and checkout renders")
+
+    # Isolate the public package so a local install cannot mask an incorrect import.
+    public = temp / "universe"
+    subprocess.run([sys.executable, ROOT / "scripts/package.py", "--universe", public], check=True)
+    preview = public / "packages/preview/fretloom" / installed.name
+    allowed = {"lib.typ", "LICENSE", "README.md", "typst.toml",
+               "examples/articulations.typ", "examples/low-water.typ"}
+    allowed.update("src/" + p.name for p in (ROOT / "src").glob("*.typ"))
+    files = {p.relative_to(preview).as_posix() for p in preview.rglob("*") if p.is_file()}
+    if files != allowed:
+        raise RuntimeError(f"Unexpected Universe file set: {files ^ allowed}")
+    for name in files:
+        source = (preview / name).read_text()
+        if "@local/" in source or "local-scores/" in source:
+            raise RuntimeError(f"Local dependency in {name}")
+    examples = re.findall(r"```typst\n(.*?)```", (preview / "README.md").read_text(), re.S)
+    if len(examples) != len(snippets):
+        raise RuntimeError("Missing Universe README example")
+    for i, snippet in enumerate(examples):
+        compile_score(public, snippet, temp / f"universe-{i}.pdf", "--package-path", "packages")
+    for path in (preview / "examples").glob("*.typ"):
+        compile_score(public, path.read_text(), temp / f"{path.stem}-{{p}}.svg", "--package-path", "packages")
+        reference = temp.glob(f"case-{fixtures.index(ROOT / 'examples' / path.name)}-*.svg")
+        actual = temp.glob(f"{path.stem}-*.svg")
+        if [p.read_bytes() for p in sorted(reference)] != [p.read_bytes() for p in sorted(actual)]:
+            raise RuntimeError(f"Universe and checkout differ on {path.name}")
+    print("OK Universe README, package contents and identical study renders")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-// guitartab demo — compile with: typst compile examples/demo.typ
+// fretloom demo — compile with: typst compile examples/demo.typ
 
 #import "../../lib.typ": *
 

@@ -1,4 +1,4 @@
-// guitartab/src/constants.typ — tuning definitions and default style values
+// fretloom/src/constants.typ — tuning definitions and default style values
 
 /// Standard guitar tunings as arrays of note names (6th → 1st string, low → high).
 #let tunings = (

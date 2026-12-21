@@ -1,4 +1,4 @@
-// guitartab/src/chord.typ — chord diagram (fretboard grid) using Cetz
+// fretloom/src/chord.typ — chord diagram (fretboard grid) using Cetz
 
 #import "@preview/cetz:0.5.2"
 
